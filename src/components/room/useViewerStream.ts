@@ -1,0 +1,169 @@
+"use client";
+
+import {
+  type RemoteTrack,
+  type RemoteTrackPublication,
+  type Room,
+  RoomEvent,
+  Track,
+  VideoQuality,
+} from "livekit-client";
+import { useCallback, useEffect, useState } from "react";
+
+/** The viewer side of the stream — build spec §7.3.
+ *
+ *  Viewers have no copy of the film: they subscribe to the host's screen
+ *  share and hear the published audio. Adaptive stream picks the
+ *  simulcast layer from the player's size and the connection.
+ *
+ *  Two things this has to get right, both of which used to be wrong:
+ *
+ *  1. The <video> is mounted by the player, which only exists once the
+ *     room reaches the playing stage. Tracks are usually subscribed
+ *     *before* that — the moment the viewer connects to a live room. So
+ *     the elements are held in state and the attaching effect re-runs
+ *     when one appears, rather than attaching once and giving up.
+ *
+ *  2. The desktop and mobile layouts are both mounted, one hidden by CSS,
+ *     so there are two elements, not one. The picture is attached to
+ *     every registered element; the sound goes to a single <audio> this
+ *     hook owns, so nobody hears the film twice. */
+
+export type ViewerStream = {
+  /** Put this on the <video playsinline> that shows the film. */
+  attachVideo: (element: HTMLVideoElement | null) => (() => void) | undefined;
+  /** True once the host's video track is attached. */
+  receiving: boolean;
+  /** Browsers block sound until a gesture; show "Tap to turn on sound". */
+  needsSoundTap: boolean;
+  unlockSound: () => Promise<void>;
+  /** Locks this viewer to the lowest layer, whatever their screen size. */
+  setDataSaver: (on: boolean) => void;
+};
+
+function isMovieTrack(publication: RemoteTrackPublication) {
+  return (
+    publication.source === Track.Source.ScreenShare ||
+    publication.source === Track.Source.ScreenShareAudio
+  );
+}
+
+export function useViewerStream(room: Room | null): ViewerStream {
+  const [elements, setElements] = useState<HTMLVideoElement[]>([]);
+  const [receiving, setReceiving] = useState(false);
+  const [needsSoundTap, setNeedsSoundTap] = useState(false);
+
+  /** A callback ref that returns its own cleanup (React 19), so an
+   *  element leaving the page removes exactly itself — the old version
+   *  took a bare null and wiped whichever element happened to be last. */
+  const attachVideo = useCallback((element: HTMLVideoElement | null) => {
+    if (!element) return undefined;
+
+    setElements((current) =>
+      current.includes(element) ? current : [...current, element],
+    );
+
+    return () => {
+      setElements((current) => current.filter((item) => item !== element));
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!room) return;
+
+    // The film's sound plays from one element the hook owns, never from
+    // the video elements, which may be two.
+    const speaker = document.createElement("audio");
+    speaker.autoplay = true;
+    speaker.style.display = "none";
+    document.body.appendChild(speaker);
+
+    const videoTracks = new Set<RemoteTrack>();
+    const audioTracks = new Set<RemoteTrack>();
+
+    const attach = (track: RemoteTrack) => {
+      if (track.kind === Track.Kind.Video) {
+        if (elements.length === 0) return;
+        // The elements carry the picture only; they are marked muted
+        // where they are written, so the film is never heard twice.
+        for (const element of elements) track.attach(element);
+        videoTracks.add(track);
+        setReceiving(true);
+        return;
+      }
+
+      track.attach(speaker);
+      audioTracks.add(track);
+    };
+
+    const detach = (track: RemoteTrack) => {
+      track.detach();
+      videoTracks.delete(track);
+      audioTracks.delete(track);
+      if (track.kind === Track.Kind.Video) setReceiving(false);
+    };
+
+    const onSubscribed = (track: RemoteTrack, publication: RemoteTrackPublication) => {
+      if (isMovieTrack(publication)) attach(track);
+    };
+
+    const onUnsubscribed = (track: RemoteTrack) => detach(track);
+    const onAudioStatus = () => setNeedsSoundTap(!room.canPlaybackAudio);
+
+    room
+      .on(RoomEvent.TrackSubscribed, onSubscribed)
+      .on(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+      .on(RoomEvent.AudioPlaybackStatusChanged, onAudioStatus);
+
+    // Anything already subscribed before this ran — the usual case for
+    // someone joining a room where the film is already playing.
+    for (const person of room.remoteParticipants.values()) {
+      for (const publication of person.trackPublications.values()) {
+        if (publication.track && isMovieTrack(publication)) {
+          attach(publication.track);
+        }
+      }
+    }
+    onAudioStatus();
+
+    return () => {
+      room
+        .off(RoomEvent.TrackSubscribed, onSubscribed)
+        .off(RoomEvent.TrackUnsubscribed, onUnsubscribed)
+        .off(RoomEvent.AudioPlaybackStatusChanged, onAudioStatus);
+
+      for (const track of videoTracks) {
+        for (const element of elements) track.detach(element);
+      }
+      for (const track of audioTracks) track.detach(speaker);
+
+      speaker.remove();
+    };
+  }, [room, elements]);
+
+  const unlockSound = useCallback(async () => {
+    if (!room) return;
+    try {
+      await room.startAudio();
+      setNeedsSoundTap(false);
+    } catch {
+      // They can tap again.
+    }
+  }, [room]);
+
+  const setDataSaver = useCallback(
+    (on: boolean) => {
+      if (!room) return;
+      for (const person of room.remoteParticipants.values()) {
+        for (const publication of person.trackPublications.values()) {
+          if (publication.source !== Track.Source.ScreenShare) continue;
+          if (on) publication.setVideoQuality(VideoQuality.LOW);
+          else publication.setVideoQuality(VideoQuality.HIGH);
+        }
+      }
+    },
+    [room],
+  );
+
+  return { attachVideo, receiving, needsSoundTap, unlockSound, setDataSaver };
+}

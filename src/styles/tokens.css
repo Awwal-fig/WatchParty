@@ -1,0 +1,63 @@
+/* WatchParty design tokens — build spec section 11. Dark UI only.
+   Components use semantic utilities (bg-surface, text-secondary), never raw hex. */
+
+@theme {
+  /* ---- Colour ---- */
+  --color-bg: #0b0b12;
+  --color-surface: #15151f;
+  --color-surface-raised: #1e1e2b;
+  --color-border: #2a2a3a;
+  --color-text: #f5f4fa;
+  --color-secondary: #a9a8bd;
+  --color-muted: #6e6d82;
+  --color-violet: #5b3df5;
+  --color-rose: #d6336c;
+  --color-violet-light: #8b6cff;
+  --color-rose-light: #ff5c93;
+  --color-popcorn: #ffb547;
+  --color-live: #ff3355;
+  --color-success: #2ed39a;
+  --color-warning: #ffb547;
+  --color-error: #ff4d5e;
+
+  /* ---- Type ---- */
+  --font-display: var(--font-alfa-slab-one), Georgia, serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-numeric: var(--font-bricolage-grotesque), ui-sans-serif, sans-serif;
+
+  /* ---- Radii ---- */
+  --radius-field: 8px;
+  --radius-card: 16px;
+  --radius-modal: 24px;
+
+  /* ---- Breakpoint: the mobile layout switches below 768px ---- */
+  --breakpoint-md: 768px;
+}
+
+:root {
+  /* Glass (player overlays, floating chat, nav and chips over imagery) */
+  --color-glass: rgba(11, 11, 18, 0.55);
+  --color-glass-border: rgba(255, 255, 255, 0.35);
+
+  /* Gradients */
+  --grad-twilight: linear-gradient(135deg, #5b3df5, #d6336c);
+  --grad-twilight-glow: linear-gradient(135deg, #8b6cff, #ff5c93);
+  --grad-afterglow: linear-gradient(135deg, #ff5c93, #ffb547);
+  --grad-ambient: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(91, 61, 245, 0.3) 0%,
+    rgba(51, 36, 132, 0.15) 50%,
+    rgba(11, 11, 18, 0) 100%
+  );
+  --grad-vignette: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(0, 0, 0, 0) 55%,
+    rgba(0, 0, 0, 0.55) 100%
+  );
+  --grad-video-scrim: linear-gradient(to top, rgba(11, 11, 18, 0.85), rgba(11, 11, 18, 0));
+  --grad-modal: linear-gradient(160deg, #252a6e 0%, #3a40db 60%, #f97066 100%);
+  --grad-option-title: linear-gradient(90deg, #fec84b, #f04438);
+
+  /* The home headline fill, as rendered in the Figma frames (horizontal). */
+  --grad-headline: linear-gradient(90deg, #8b6cff, #ff5c93);
+}

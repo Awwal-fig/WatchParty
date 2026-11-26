@@ -1,0 +1,162 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Modal, ModalNote } from "@/components/ui/Modal";
+import { ModalButton } from "@/components/ui/ModalButton";
+import { cn } from "@/lib/cn";
+import { keepChosenFile } from "@/lib/handoff";
+import {
+  type ChosenMovie,
+  fileFormat,
+  formatDuration,
+  formatSize,
+  inspectMovie,
+} from "@/lib/movie";
+
+/** 3.1 Choose the movie — Figma 38:64.
+ *  3.1b Movie selected — Figma 38:149. Same modal, two states. */
+export function ChooseMovieModal({
+  open,
+  onOpenChange,
+  movie,
+  onPicked,
+  onCleared,
+  onUseMovie,
+  onUnplayable,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  movie?: ChosenMovie;
+  onPicked: (movie: ChosenMovie) => void;
+  onCleared: () => void;
+  onUseMovie: () => void;
+  /** Hand off to 3.3 with the format we could not play. */
+  onUnplayable: (format: string) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [reading, setReading] = useState(false);
+
+  async function take(file: File | undefined) {
+    if (!file) return;
+    setReading(true);
+    try {
+      const movie = await inspectMovie(file);
+      // The room needs the file itself to capture from, not just its
+      // details.
+      keepChosenFile(file, movie.url);
+      onPicked(movie);
+    } catch {
+      onUnplayable(fileFormat(file));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Choose the Movie"
+      footer={
+        <ModalNote>
+          {movie
+            ? "Plug in your laptop and keep this tab open while you share."
+            : "🔒 Your file stays on your laptop. Only the live stream is shared."}
+        </ModalNote>
+      }
+    >
+      <input
+        ref={inputRef}
+        type="file"
+        accept=".mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm"
+        className="sr-only"
+        onChange={(event) => take(event.target.files?.[0])}
+      />
+
+      {movie ? (
+        <>
+          <div className="flex h-[100px] w-full items-center gap-4 rounded-2xl border border-[#e0e3ea] bg-white p-4">
+            <div className="h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#e0e3ea]">
+              {movie.thumbnail ? (
+                // A frame from the host's own file, not a packaged asset.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={movie.thumbnail}
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
+            </div>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <p className="truncate text-base font-semibold text-[#181c27]">
+                {movie.title}
+              </p>
+              <p className="text-sm text-[#525a6d]">
+                {formatDuration(movie.durationSec)} · {formatSize(movie.sizeBytes)} ·{" "}
+                {movie.format}
+              </p>
+              <span className="w-fit rounded-full bg-[#d1fadf] px-2 py-0.5 text-xs font-semibold text-[#05603a]">
+                ✓ Ready to share
+              </span>
+            </div>
+          </div>
+
+          <div className="flex w-full flex-col gap-3">
+            <ModalButton onClick={onUseMovie}>Use This Movie</ModalButton>
+            <ModalButton
+              variant="ghost"
+              onClick={() => {
+                onCleared();
+                inputRef.current?.click();
+              }}
+            >
+              Choose Another
+            </ModalButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="w-full text-base leading-6 text-white">
+            Pick a movie from your laptop. Everyone in the room will watch it live
+            from you.
+          </p>
+
+          <div
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              take(event.dataTransfer.files?.[0]);
+            }}
+            className={cn(
+              "flex w-full flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed px-6 py-8 transition-colors",
+              dragging
+                ? "border-white bg-white/20"
+                : "border-white/60 bg-white/10",
+            )}
+          >
+            <p aria-hidden className="text-[40px] leading-none">
+              🎬
+            </p>
+            <p className="text-lg font-semibold text-white">Drag a movie here</p>
+            <p className="text-sm text-white/80">or</p>
+            <button
+              type="button"
+              disabled={reading}
+              onClick={() => inputRef.current?.click()}
+              className="flex h-12 w-[200px] items-center justify-center rounded-lg border border-[#e0e3ea] bg-white px-5 py-3 text-base font-semibold text-bg transition hover:bg-white/90 disabled:opacity-60"
+            >
+              {reading ? "Reading…" : "Choose a File"}
+            </button>
+            <p className="text-xs text-white/80">MP4 works best.</p>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
