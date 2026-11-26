@@ -8,7 +8,7 @@ import {
   Track,
   VideoQuality,
 } from "livekit-client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 /** The viewer side of the stream — build spec §7.3.
  *
@@ -39,6 +39,11 @@ export type ViewerStream = {
   unlockSound: () => Promise<void>;
   /** Locks this viewer to the lowest layer, whatever their screen size. */
   setDataSaver: (on: boolean) => void;
+  /** Silences the film for this person only. Nobody had any way to do
+   *  this: the sound plays from an element the hook owns, so muting the
+   *  page's <video> would have done nothing. */
+  muted: boolean;
+  setMuted: (muted: boolean) => void;
 };
 
 /** How far behind live a viewer is allowed to sit, in milliseconds.
@@ -50,7 +55,7 @@ export type ViewerStream = {
  *  cost is that a bad connection shows as a brief freeze rather than
  *  being hidden. Both the picture and the sound get the same target, or
  *  they would drift apart from each other. */
-const PLAYOUT_TARGET_MS = 300;
+const PLAYOUT_TARGET_MS = 120;
 
 type TunableReceiver = RTCRtpReceiver & {
   playoutDelayHint?: number;
@@ -87,6 +92,11 @@ export function useViewerStream(room: Room | null): ViewerStream {
   const [elements, setElements] = useState<HTMLVideoElement[]>([]);
   const [receiving, setReceiving] = useState(false);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
+  const [muted, setMuted] = useState(false);
+  // Refs, not state: these are written to, and a value held in state is
+  // not ours to modify.
+  const speakerRef = useRef<HTMLAudioElement | null>(null);
+  const mutedRef = useRef(false);
 
   /** A callback ref that returns its own cleanup (React 19), so an
    *  element leaving the page removes exactly itself — the old version
@@ -112,6 +122,8 @@ export function useViewerStream(room: Room | null): ViewerStream {
     speaker.autoplay = true;
     speaker.style.display = "none";
     document.body.appendChild(speaker);
+    speaker.muted = mutedRef.current;
+    speakerRef.current = speaker;
 
     const videoTracks = new Set<RemoteTrack>();
     const audioTracks = new Set<RemoteTrack>();
@@ -175,8 +187,16 @@ export function useViewerStream(room: Room | null): ViewerStream {
       for (const track of audioTracks) track.detach(speaker);
 
       speaker.remove();
+      speakerRef.current = null;
     };
   }, [room, elements]);
+
+  // Kept in step with the element the sound actually comes out of.
+  useEffect(() => {
+    mutedRef.current = muted;
+    const speaker = speakerRef.current;
+    if (speaker) speaker.muted = muted;
+  }, [muted]);
 
   const unlockSound = useCallback(async () => {
     if (!room) return;
@@ -202,5 +222,13 @@ export function useViewerStream(room: Room | null): ViewerStream {
     [room],
   );
 
-  return { attachVideo, receiving, needsSoundTap, unlockSound, setDataSaver };
+  return {
+    attachVideo,
+    receiving,
+    needsSoundTap,
+    unlockSound,
+    setDataSaver,
+    muted,
+    setMuted,
+  };
 }

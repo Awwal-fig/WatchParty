@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import type { StaticImageData } from "next/image";
+import { useCallback, useRef, useState } from "react";
+import { enterCinema, exitCinema, isFullscreen } from "@/lib/fullscreen";
 import { ChatComposer, ChatPanel, type ChatEntry } from "./ChatPanel";
 import { ChatBar, FloatingMessages, useFloatingChat } from "./FloatingChat";
 import { FloatingReactions, type useReactions } from "./FloatingReactions";
@@ -88,6 +90,29 @@ export function MobilePlayer({
   viewer?: ViewerStream;
 }) {
   const { messages } = useFloatingChat(seedMessages);
+
+  // Full screen needs a real element to take over with, and on iPhone
+  // the <video> itself, because that is all iOS will allow.
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [turnHint, setTurnHint] = useState(false);
+  const [chatOpen, setChatOpen] = useState(true);
+
+  const toggleCinema = useCallback(async () => {
+    if (isFullscreen()) {
+      await exitCinema();
+      return;
+    }
+
+    const stage = stageRef.current;
+    const outcome = await enterCinema(stage, stage?.querySelector("video"));
+
+    // Neither full screen nor a rotation was possible — an iPhone, most
+    // likely. Say what to do instead of appearing broken.
+    if (outcome === "turn-your-phone") {
+      setTurnHint(true);
+      window.setTimeout(() => setTurnHint(false), 4000);
+    }
+  }, []);
   const { floating, bundle } = reactions;
   const react = onReact;
 
@@ -102,8 +127,19 @@ export function MobilePlayer({
           />
         </div>
 
-        <div className="relative aspect-video w-full shrink-0 overflow-hidden bg-black">
+        <div
+          ref={stageRef}
+          className="relative aspect-video w-full shrink-0 overflow-hidden bg-black"
+        >
           <Picture poster={poster} thumbnail={thumbnail} viewer={viewer} />
+
+          {turnHint ? (
+            <div className="pointer-events-none absolute inset-x-0 bottom-14 z-20 flex justify-center px-4">
+              <span className="rounded-full bg-[rgba(11,11,18,0.9)] px-4 py-2 text-sm font-semibold text-white">
+                Turn your phone sideways for full screen
+              </span>
+            </div>
+          ) : null}
           {viewer?.needsSoundTap ? (
             <button
               type="button"
@@ -127,8 +163,9 @@ export function MobilePlayer({
             onToggle={playback.toggle}
             onNudge={playback.nudge}
             onSeek={playback.seek}
-            onCaptions={() => {}}
-            onFullscreen={() => void document.documentElement.requestFullscreen?.()}
+            muted={viewer?.muted}
+            onMute={() => viewer?.setMuted(!viewer.muted)}
+            onFullscreen={() => void toggleCinema()}
           />
         </div>
 
@@ -162,11 +199,13 @@ export function MobilePlayer({
           />
         </div>
 
-        <div className="absolute bottom-20 left-4 flex flex-col items-start gap-2">
-          <FloatingMessages messages={messages} />
-          {canControl ? null : <LockedNotice hostName={hostName} />}
-          <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
-        </div>
+        {chatOpen ? (
+          <div className="absolute bottom-20 left-4 flex flex-col items-start gap-2">
+            <FloatingMessages messages={messages} />
+            {canControl ? null : <LockedNotice hostName={hostName} />}
+            <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
+          </div>
+        ) : null}
 
         <FloatingReactions floating={floating} bundle={bundle} />
 
@@ -178,7 +217,13 @@ export function MobilePlayer({
             onClick={canControl ? playback.toggle : undefined}
             className={canControl ? "" : "opacity-40"}
           >
-            <Image src="/ui/player-pause.svg" alt="" width={24} height={24} />
+            {playback.playing ? (
+              <Image src="/ui/player-pause.svg" alt="" width={24} height={24} />
+            ) : (
+              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+                <path d="M7 4.5v15l12-7.5-12-7.5Z" fill="white" />
+              </svg>
+            )}
           </button>
           <span className="text-xs font-medium text-white tabular-nums">
             {formatClock(playback.time)}
@@ -196,13 +241,19 @@ export function MobilePlayer({
           <span className="rounded-md border border-white/60 px-2 py-0.5 text-[11px] font-semibold text-white">
             {quality}
           </span>
-          <button type="button" aria-label="Chat">
+          <button
+            type="button"
+            aria-label={chatOpen ? "Hide chat" : "Show chat"}
+            aria-pressed={chatOpen}
+            onClick={() => setChatOpen((open) => !open)}
+            className={chatOpen ? "" : "opacity-50"}
+          >
             <Image src="/ui/player-chat.svg" alt="" width={20} height={20} />
           </button>
           <button
             type="button"
             aria-label="Exit fullscreen"
-            onClick={() => void document.exitFullscreen?.()}
+            onClick={() => void exitCinema()}
           >
             <Image src="/ui/player-full.svg" alt="" width={20} height={20} />
           </button>

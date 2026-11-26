@@ -16,11 +16,11 @@ export function MobileVideoControls({
   duration,
   quality,
   canControl,
-  captionsOn = false,
+  muted = false,
   onToggle,
   onNudge,
   onSeek,
-  onCaptions,
+  onMute,
   onFullscreen,
 }: {
   playing: boolean;
@@ -28,11 +28,12 @@ export function MobileVideoControls({
   duration: number;
   quality: string;
   canControl: boolean;
-  captionsOn?: boolean;
+  muted?: boolean;
   onToggle: () => void;
   onNudge: (by: number) => void;
   onSeek: (seconds: number) => void;
-  onCaptions: () => void;
+  /** Silences the film for this person only. */
+  onMute: () => void;
   onFullscreen: () => void;
 }) {
   const locked = !canControl;
@@ -43,19 +44,28 @@ export function MobileVideoControls({
         <span className="rounded-md border border-white/60 px-2 py-0.5 text-[11px] font-semibold text-white">
           {quality}
         </span>
+        {/* Mute is this person's own; it does not touch anyone else. */}
         <button
           type="button"
-          aria-label={captionsOn ? "Hide subtitles" : "Show subtitles"}
-          onClick={onCaptions}
-          className="rounded-md border border-white/60 px-1.5 py-0.5"
+          aria-label={muted ? "Turn the sound on" : "Mute the sound"}
+          onClick={onMute}
+          className="flex h-7 w-8 items-center justify-center rounded-md border border-white/60 text-sm leading-none"
         >
-          <Image
-            src="/ui/player-cc.svg"
-            alt=""
-            width={16}
-            height={16}
-            className={cn(!captionsOn && "opacity-60")}
-          />
+          <span aria-hidden>{muted ? "🔇" : "🔊"}</span>
+        </button>
+
+        {/* Subtitles cannot travel: viewers are sent captured frames,
+            and a text track is drawn by the browser over the picture
+            rather than into it. Shown disabled, with the reason, rather
+            than as a button that quietly does nothing. */}
+        <button
+          type="button"
+          disabled
+          title="Subtitles can't be shared — burn them into the file before hosting"
+          aria-label="Subtitles aren't available for shared films"
+          className="cursor-not-allowed rounded-md border border-white/25 px-1.5 py-0.5 opacity-40"
+        >
+          <Image src="/ui/player-cc.svg" alt="" width={16} height={16} />
         </button>
       </div>
 
