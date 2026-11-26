@@ -24,10 +24,15 @@ export async function GET(
     return fail("not_found", "You're not in this room.");
   }
 
-  const asked = Number(new URL(request.url).searchParams.get("limit"));
-  const limit = Number.isFinite(asked)
-    ? Math.min(Math.max(1, asked), HISTORY_LIMIT)
-    : HISTORY_LIMIT;
+  // `Number(null)` is 0, and 0 is finite — so with no ?limit at all this
+  // worked out to Math.max(1, 0) = 1, and every room loaded exactly one
+  // message. Chat looked empty for everyone who had just arrived.
+  const raw = new URL(request.url).searchParams.get("limit");
+  const asked = raw === null || raw === "" ? Number.NaN : Number(raw);
+  const limit =
+    Number.isFinite(asked) && asked > 0
+      ? Math.min(Math.trunc(asked), HISTORY_LIMIT)
+      : HISTORY_LIMIT;
 
   const { data } = await createAdminClient()
     .from("messages")
@@ -113,6 +118,12 @@ export async function POST(
     return fail("server_error", "Couldn't send that. Try again.");
   }
 
+  // Whether the message actually reached the room, not just the table.
+  // This was swallowed: a broadcast that failed still returned success,
+  // so a message could be saved and silently never delivered to anyone.
+  let delivered = true;
+  let deliveryError: string | undefined;
+
   try {
     if (parsed.data.type === "chat") {
       await broadcast(caller.room.id, {
@@ -132,11 +143,17 @@ export async function POST(
         emoji: body as "😂" | "😭" | "😱" | "❤️" | "🔥",
       });
     }
-  } catch {
-    // The message is saved; late joiners will still see it.
+  } catch (cause) {
+    // The message is saved, so late joiners still see it — but say so
+    // rather than reporting a delivery that did not happen.
+    delivered = false;
+    deliveryError = cause instanceof Error ? cause.message : String(cause);
+    console.error("[watchparty] couldn't broadcast the message", cause);
   }
 
   return ok({
+    delivered,
+    deliveryError,
     message: {
       id: saved.id,
       participantId: caller.participant.id,

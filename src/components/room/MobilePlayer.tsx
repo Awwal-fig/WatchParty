@@ -116,6 +116,8 @@ export function MobilePlayer({
             </button>
           ) : null}
 
+          <FloatingReactions floating={floating} bundle={bundle} />
+
           <MobileVideoControls
             playing={playback.playing}
             time={playback.time}
@@ -144,7 +146,7 @@ export function MobilePlayer({
         )}
 
         <ChatPanel entries={chat} />
-        <ChatComposer onSend={onSendChat} />
+        <ChatComposer onSend={onSendChat} onReact={react} />
       </div>
 
       {/* Landscape: full-bleed with floating chat (M4.2L) */}

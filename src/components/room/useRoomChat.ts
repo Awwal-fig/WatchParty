@@ -75,11 +75,17 @@ export function useRoomChat(code: string, room: Room | null): RoomChat {
 
         if (cancelled || !body.ok) return;
 
-        setLines(
-          body.messages
-            .filter((row) => row.type === "chat")
-            .map((row) => toLine(row)),
-        );
+        const history = body.messages
+          .filter((row) => row.type === "chat")
+          .map((row) => toLine(row));
+
+        // Merged, not replaced. History is a network round trip, and
+        // anything said while it was in flight had already arrived and
+        // was being thrown away the moment it landed.
+        setLines((current) => {
+          const known = new Set(history.map((line) => line.id));
+          return [...history, ...current.filter((line) => !known.has(line.id))];
+        });
       } catch {
         // An empty chat is the right fallback; live messages still arrive.
       }
@@ -134,12 +140,18 @@ export function useRoomChat(code: string, room: Room | null): RoomChat {
         });
 
         const result = (await response.json()) as
-          | { ok: true; message: HistoryRow }
+          | { ok: true; message: HistoryRow; delivered?: boolean }
           | { ok: false; error: { message: string } };
 
         if (!result.ok) {
           setError(result.error.message);
           return;
+        }
+
+        // Saved but not broadcast: everyone else sees it only if they
+        // reload. Better to say so than to let them talk to nobody.
+        if (result.delivered === false) {
+          setError("Sent, but the room didn't receive it. Check your connection.");
         }
 
         // Shown at once rather than waiting for the broadcast to come

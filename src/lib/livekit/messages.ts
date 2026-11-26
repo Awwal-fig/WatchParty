@@ -106,11 +106,14 @@ export const dataMessage = z.discriminatedUnion("type", [
 
 export type DataMessage = z.infer<typeof dataMessage>;
 
-/** Messages sent on the lossy channel; everything else is reliable. */
-export const LOSSY_TYPES = new Set<DataMessage["type"]>([
-  "playback.state",
-  "reaction",
-]);
+/** Messages sent on the lossy channel; everything else is reliable.
+ *
+ *  Reactions used to be here. Lossy means the packet may simply be
+ *  dropped, which is the right trade for playback state (another one
+ *  follows in two seconds) and the wrong one for a reaction, where the
+ *  single packet is the whole event — tap an emoji on a phone with a
+ *  patchy connection and nobody ever sees it. */
+export const LOSSY_TYPES = new Set<DataMessage["type"]>(["playback.state"]);
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -129,8 +132,15 @@ export function encodeMessage(message: DataMessage): Uint8Array<ArrayBuffer> {
 export function decodeMessage(payload: Uint8Array): DataMessage | undefined {
   try {
     const parsed = dataMessage.safeParse(JSON.parse(decoder.decode(payload)));
-    return parsed.success ? parsed.data : undefined;
-  } catch {
+    if (parsed.success) return parsed.data;
+
+    // A message that arrives and is dropped for failing validation is
+    // indistinguishable from one that never arrived, which makes for a
+    // miserable afternoon. Say so.
+    console.warn("[watchparty] dropped an unrecognised message", parsed.error.issues);
+    return undefined;
+  } catch (cause) {
+    console.warn("[watchparty] dropped an unreadable message", cause);
     return undefined;
   }
 }

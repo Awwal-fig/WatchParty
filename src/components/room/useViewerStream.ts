@@ -41,6 +41,41 @@ export type ViewerStream = {
   setDataSaver: (on: boolean) => void;
 };
 
+/** How far behind live a viewer is allowed to sit, in milliseconds.
+ *
+ *  A receiver builds up a cushion of frames so that a late packet does
+ *  not show as a stutter, and left alone that cushion grows to a couple
+ *  of seconds — which is what put the host two seconds ahead of the
+ *  room. Asking for a smaller one brings everyone closer together; the
+ *  cost is that a bad connection shows as a brief freeze rather than
+ *  being hidden. Both the picture and the sound get the same target, or
+ *  they would drift apart from each other. */
+const PLAYOUT_TARGET_MS = 300;
+
+type TunableReceiver = RTCRtpReceiver & {
+  playoutDelayHint?: number;
+  jitterBufferTarget?: number;
+};
+
+function keepCloseToLive(track: RemoteTrack) {
+  const receiver = track.receiver as TunableReceiver | undefined;
+  if (!receiver) return;
+
+  // Two names for the same idea: the standard one and Chrome's older
+  // one. Setting whichever exists is harmless.
+  try {
+    receiver.jitterBufferTarget = PLAYOUT_TARGET_MS;
+  } catch {
+    // Not supported here; the default cushion applies.
+  }
+
+  try {
+    receiver.playoutDelayHint = PLAYOUT_TARGET_MS / 1000;
+  } catch {
+    // As above.
+  }
+}
+
 function isMovieTrack(publication: RemoteTrackPublication) {
   return (
     publication.source === Track.Source.ScreenShare ||
@@ -82,6 +117,8 @@ export function useViewerStream(room: Room | null): ViewerStream {
     const audioTracks = new Set<RemoteTrack>();
 
     const attach = (track: RemoteTrack) => {
+      keepCloseToLive(track);
+
       if (track.kind === Track.Kind.Video) {
         if (elements.length === 0) return;
         // The elements carry the picture only; they are marked muted
