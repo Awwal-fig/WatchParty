@@ -55,7 +55,7 @@ export type ViewerStream = {
  *  cost is that a bad connection shows as a brief freeze rather than
  *  being hidden. Both the picture and the sound get the same target, or
  *  they would drift apart from each other. */
-const PLAYOUT_TARGET_MS = 120;
+const PLAYOUT_TARGET_MS = 90;
 
 type TunableReceiver = RTCRtpReceiver & {
   playoutDelayHint?: number;
@@ -81,6 +81,16 @@ function keepCloseToLive(track: RemoteTrack) {
   }
 }
 
+/** On screen right now. The desktop and mobile layouts are both
+ *  mounted with CSS hiding one, so at any moment some of the registered
+ *  elements measure nothing at all; attaching the film to those is what
+ *  left a phone in landscape looking at a blank player. */
+function onScreen(element: HTMLVideoElement) {
+  if (element.offsetParent === null) return false;
+  const box = element.getBoundingClientRect();
+  return box.width > 0 && box.height > 0;
+}
+
 function isMovieTrack(publication: RemoteTrackPublication) {
   return (
     publication.source === Track.Source.ScreenShare ||
@@ -93,6 +103,9 @@ export function useViewerStream(room: Room | null): ViewerStream {
   const [receiving, setReceiving] = useState(false);
   const [needsSoundTap, setNeedsSoundTap] = useState(false);
   const [muted, setMuted] = useState(false);
+  // Turning the phone changes which element is the visible one, and
+  // nothing else would tell us to look again.
+  const [layoutTick, setLayoutTick] = useState(0);
   // Refs, not state: these are written to, and a value held in state is
   // not ours to modify.
   const speakerRef = useRef<HTMLAudioElement | null>(null);
@@ -110,6 +123,16 @@ export function useViewerStream(room: Room | null): ViewerStream {
 
     return () => {
       setElements((current) => current.filter((item) => item !== element));
+    };
+  }, []);
+
+  useEffect(() => {
+    const look = () => setLayoutTick((tick) => tick + 1);
+    window.addEventListener("resize", look);
+    window.addEventListener("orientationchange", look);
+    return () => {
+      window.removeEventListener("resize", look);
+      window.removeEventListener("orientationchange", look);
     };
   }, []);
 
@@ -132,10 +155,15 @@ export function useViewerStream(room: Room | null): ViewerStream {
       keepCloseToLive(track);
 
       if (track.kind === Track.Kind.Video) {
-        if (elements.length === 0) return;
+        // Whichever layout is actually showing. If none has been laid
+        // out yet, fall back to all of them rather than none.
+        const showing = elements.filter(onScreen);
+        const targets = showing.length > 0 ? showing : elements;
+        if (targets.length === 0) return;
+
         // The elements carry the picture only; they are marked muted
         // where they are written, so the film is never heard twice.
-        for (const element of elements) track.attach(element);
+        for (const element of targets) track.attach(element);
         videoTracks.add(track);
         setReceiving(true);
         return;
@@ -189,7 +217,7 @@ export function useViewerStream(room: Room | null): ViewerStream {
       speaker.remove();
       speakerRef.current = null;
     };
-  }, [room, elements]);
+  }, [room, elements, layoutTick]);
 
   // Kept in step with the element the sound actually comes out of.
   useEffect(() => {

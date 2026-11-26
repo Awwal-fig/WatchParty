@@ -76,7 +76,19 @@ export function useLiveRoom(roomRef: string, enabled = true): LiveRoomState {
     if (!enabled) return;
 
     let cancelled = false;
-    const room = new Room({ adaptiveStream: true, dynacast: true });
+    // Both of these are off deliberately.
+    //
+    // adaptiveStream decides what resolution to ask for from the size
+    // of the attached <video> elements, and will pause a track whose
+    // elements it believes are not visible. The room has a desktop and
+    // a mobile layout mounted at once with CSS hiding one, so two of
+    // the three video elements measure 0x0 at any moment — which is
+    // how a phone turned to landscape ended up with a blank player.
+    //
+    // dynacast pauses publishing layers nobody is subscribed to, which
+    // earns its keep with a simulcast ladder. There is a single layer
+    // now, so it has nothing to switch off except the whole film.
+    const room = new Room({ adaptiveStream: false, dynacast: false });
     roomRefCurrent.current = room;
 
     const refresh = () => {
