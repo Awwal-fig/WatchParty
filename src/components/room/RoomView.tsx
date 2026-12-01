@@ -492,7 +492,7 @@ function DesktopRoom({
     return (
       <main
         className={cn(
-          "relative hidden h-dvh min-h-[832px] w-full overflow-hidden md:block phone-landscape:hidden",
+          "relative hidden h-viewport min-h-[832px] w-full overflow-hidden md:block phone-landscape:hidden",
           hostFilm ? "bg-transparent" : "bg-bg",
         )}
       >
@@ -637,7 +637,7 @@ function MobileRoom({
   }
 
   return (
-    <main className="flex min-h-dvh flex-col bg-bg md:hidden phone-landscape:flex">
+    <main className="flex min-h-viewport flex-col bg-bg md:hidden phone-landscape:flex">
       <div className="pt-[max(env(safe-area-inset-top),8px)]">
         <MobileRoomTopBar
           title={stage === "lobby" ? "Lobby" : room.name}

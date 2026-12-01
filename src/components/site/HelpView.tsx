@@ -26,7 +26,7 @@ export function HelpView() {
   }, [query, category]);
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-bg">
+    <div className="relative flex min-h-viewport flex-col bg-bg">
       <div
         aria-hidden
         className="pointer-events-none absolute -top-[60px] left-10 right-10 h-[700px]"

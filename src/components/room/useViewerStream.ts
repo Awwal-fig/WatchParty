@@ -108,7 +108,7 @@ export function useViewerStream(room: Room | null): ViewerStream {
   const [layoutTick, setLayoutTick] = useState(0);
   // Refs, not state: these are written to, and a value held in state is
   // not ours to modify.
-  const speakerRef = useRef<HTMLAudioElement | null>(null);
+  const speakerRef = useRef<HTMLVideoElement | null>(null);
   const mutedRef = useRef(false);
 
   /** A callback ref that returns its own cleanup (React 19), so an
@@ -141,12 +141,34 @@ export function useViewerStream(room: Room | null): ViewerStream {
 
     // The film's sound plays from one element the hook owns, never from
     // the video elements, which may be two.
-    const speaker = document.createElement("audio");
+    // A <video>, not an <audio>, and laid out rather than hidden.
+    //
+    // Two WebKit habits meet here. Safari plays a MediaStream reliably
+    // through a video element and unreliably through an audio one, and
+    // iOS refuses to play media from an element with `display: none`.
+    // So the sound comes out of a one-pixel transparent video that is
+    // genuinely on the page. `playsinline` keeps iOS from trying to
+    // open it full screen.
+    const speaker = document.createElement("video");
     speaker.autoplay = true;
-    speaker.style.display = "none";
+    speaker.setAttribute("playsinline", "");
+    speaker.setAttribute("aria-hidden", "true");
+    speaker.style.position = "fixed";
+    speaker.style.left = "0";
+    speaker.style.top = "0";
+    speaker.style.width = "1px";
+    speaker.style.height = "1px";
+    speaker.style.opacity = "0";
+    speaker.style.pointerEvents = "none";
     document.body.appendChild(speaker);
     speaker.muted = mutedRef.current;
     speakerRef.current = speaker;
+
+    // Safari will not always start it on its own, even muted.
+    void speaker.play().catch(() => {
+      // Blocked until a gesture; the "tap to turn on sound" button
+      // covers that, via room.startAudio().
+    });
 
     const videoTracks = new Set<RemoteTrack>();
     const audioTracks = new Set<RemoteTrack>();

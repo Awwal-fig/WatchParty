@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { StaticImageData } from "next/image";
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/cn";
+import { enterCinema, exitCinema, isFullscreen } from "@/lib/fullscreen";
 import { ChatBar, FloatingMessages, useFloatingChat } from "./FloatingChat";
 import { FloatingReactions, type useReactions } from "./FloatingReactions";
 import { EndRoomModal } from "@/components/modals/EndRoomModal";
@@ -143,7 +144,7 @@ export function DesktopPlayer({
       } else if (event.key === "ArrowRight" && canControl) {
         playback.nudge(10);
       } else if (event.key.toLowerCase() === "f") {
-        void document.documentElement.requestFullscreen?.();
+        void (isFullscreen() ? exitCinema() : enterCinema(document.documentElement));
       }
       show();
     };
@@ -254,7 +255,9 @@ export function DesktopPlayer({
             onMute={() => {}}
             onCaptions={() => {}}
             onChat={() => setPanel((open) => (open === "chat" ? undefined : "chat"))}
-            onFullscreen={() => void document.documentElement.requestFullscreen?.()}
+            onFullscreen={() =>
+              void (isFullscreen() ? exitCinema() : enterCinema(document.documentElement))
+            }
           />
         </div>
       </div>

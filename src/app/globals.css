@@ -22,6 +22,38 @@
   }
 }
 
+/** Viewport height, with a fallback.
+ *
+ *  `100dvh` arrived in Safari 15.4. On anything older the declaration
+ *  is dropped and the element has no height at all — and the phone's
+ *  landscape player positions every one of its children absolutely
+ *  inside it, so losing that height leaves a blank screen rather than
+ *  a slightly wrong one.
+ *
+ *  The fallback is written through @supports rather than as two height
+ *  declarations in a row: the minifier treats the second as making the
+ *  first redundant and removes it, which quietly undoes the whole
+ *  point. Verify in the built CSS, not here. */
+@layer utilities {
+  .h-viewport {
+    height: 100vh;
+  }
+
+  .min-h-viewport {
+    min-height: 100vh;
+  }
+
+  @supports (height: 100dvh) {
+    .h-viewport {
+      height: 100dvh;
+    }
+
+    .min-h-viewport {
+      min-height: 100dvh;
+    }
+  }
+}
+
 @utility text-gradient-headline {
   background-image: var(--grad-headline);
   -webkit-background-clip: text;

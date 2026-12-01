@@ -119,7 +119,7 @@ export function MobilePlayer({
   return (
     <>
       {/* Portrait */}
-      <div className="flex min-h-dvh flex-col phone-landscape:hidden">
+      <div className="flex min-h-viewport flex-col phone-landscape:hidden">
         <div className="pt-[max(env(safe-area-inset-top),8px)]">
           <MobileRoomTopBar
             title={roomName}
@@ -187,7 +187,7 @@ export function MobilePlayer({
       </div>
 
       {/* Landscape: full-bleed with floating chat (M4.2L) */}
-      <div className="relative hidden h-dvh w-full overflow-hidden bg-black phone-landscape:block">
+      <div className="relative hidden h-viewport w-full overflow-hidden bg-black phone-landscape:block">
         <Picture poster={poster} thumbnail={thumbnail} viewer={viewer} />
         <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />

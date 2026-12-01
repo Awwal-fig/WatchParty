@@ -139,7 +139,16 @@ export async function publishMovie(
   const preset = PRESETS[quality];
   const top = preset.layers[preset.layers.length - 1]!;
 
-  // One encoder. Nothing else.
+  // H.264, one encoder, nothing else.
+  //
+  // The codec is chosen for the people watching, not for the host.
+  // Every Apple device decodes H.264 in hardware; VP8 on an iPhone is
+  // decoded in software, which means heat, battery and dropped frames
+  // on exactly the device most people will be watching on. It is also
+  // the one codec every browser that can run this app understands.
+  // Encoding it is cheaper too — a Mac does it in VideoToolbox rather
+  // than on the CPU — which lightens the load that was killing the
+  // host's tab in the first place.
   //
   // This began as VP9 with a VP8 backup codec and a three-rung
   // simulcast ladder at 1080p. A backup codec encodes the whole film a
@@ -156,7 +165,7 @@ export async function publishMovie(
   // laptop survives the single-encoder path.
   const videoPublication = await room.localParticipant.publishTrack(videoTrack, {
     source: Track.Source.ScreenShare,
-    videoCodec: "vp8",
+    videoCodec: "h264",
     simulcast: false,
     videoEncoding: {
       maxBitrate: preset.maxBitrate,

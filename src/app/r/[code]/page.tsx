@@ -10,7 +10,7 @@ export default function RoomPage({
   params: Promise<{ code: string }>;
 }) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-bg" />}>
+    <Suspense fallback={<div className="min-h-viewport bg-bg" />}>
       <Room params={params} />
     </Suspense>
   );

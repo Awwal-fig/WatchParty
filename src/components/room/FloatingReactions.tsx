@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { localId } from "@/lib/id";
 
 /** Reactions rise 160px over 2.4s with a slight sway (build spec §11).
  *  A burst of the same emoji bundles into one pill, as in frame 39:268. */
@@ -12,7 +13,7 @@ export function useReactions() {
   const bundleTimer = useRef<number>(0);
 
   const react = useCallback((emoji: string) => {
-    const id = crypto.randomUUID();
+    const id = localId();
     setFloating((current) => [
       ...current.slice(-11),
       {

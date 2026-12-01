@@ -24,7 +24,7 @@ export function MobileHome({
   onJoin: () => void;
 }) {
   return (
-    <div className="relative min-h-dvh w-full overflow-hidden bg-bg md:hidden">
+    <div className="relative min-h-viewport w-full overflow-hidden bg-bg md:hidden">
       {SCENES.map((s, index) => (
         <SceneBackdrop
           key={s.id}
@@ -48,7 +48,7 @@ export function MobileHome({
         </span>
       </div>
 
-      <div className="relative z-[1] flex min-h-dvh flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+22px)] pt-[max(env(safe-area-inset-top),12px)]">
+      <div className="relative z-[1] flex min-h-viewport flex-col px-5 pb-[calc(env(safe-area-inset-bottom)+22px)] pt-[max(env(safe-area-inset-top),12px)]">
         <header className="flex items-center justify-between">
           <Logo size="sm" />
           <button
