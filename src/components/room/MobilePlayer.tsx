@@ -90,6 +90,13 @@ export function MobilePlayer({
   viewer?: ViewerStream;
 }) {
   const { messages } = useFloatingChat(seedMessages);
+  // The last few lines, kept on screen while the chat is open.
+  const recent = chat
+    .filter(
+      (line): line is Extract<ChatEntry, { kind: "message" }> =>
+        line.kind === "message",
+    )
+    .slice(-5);
 
   // Full screen needs a real element to take over with, and on iPhone
   // the <video> itself, because that is all iOS will allow.
@@ -189,8 +196,8 @@ export function MobilePlayer({
       {/* Landscape: full-bleed with floating chat (M4.2L) */}
       <div className="relative hidden h-viewport w-full overflow-hidden bg-black phone-landscape:block">
         <Picture poster={poster} thumbnail={thumbnail} viewer={viewer} />
-        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
 
         <div className="absolute inset-x-0 top-0 pt-[max(env(safe-area-inset-top),6px)]">
           <MobileRoomTopBar
@@ -199,17 +206,39 @@ export function MobilePlayer({
           />
         </div>
 
+        {/* With the chat open, the recent messages stay put. The
+            floating ones fade after six seconds by design, which is
+            right over a film and wrong when you have deliberately
+            opened the chat to read it. */}
         {chatOpen ? (
-          <div className="absolute bottom-20 left-4 flex flex-col items-start gap-2">
-            <FloatingMessages messages={messages} />
+          <div className="absolute bottom-20 left-4 z-20 flex max-w-[min(70%,420px)] flex-col items-start gap-2">
+            {recent.length > 0 ? (
+              <ul className="flex max-h-[38vh] list-none flex-col gap-1.5 overflow-y-auto">
+                {recent.map((line) => (
+                  <li
+                    key={line.id}
+                    className="rounded-2xl bg-[rgba(11,11,18,0.6)] px-3 py-1.5 text-sm backdrop-blur-[5px]"
+                  >
+                    <span className="font-bold text-[color:var(--color-rose-light)]">
+                      {line.name}
+                    </span>{" "}
+                    <span className="text-text">{line.body}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
             {canControl ? null : <LockedNotice hostName={hostName} />}
             <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
           </div>
-        ) : null}
+        ) : (
+          <div className="pointer-events-none absolute bottom-20 left-4 z-20 flex flex-col items-start gap-2">
+            <FloatingMessages messages={messages} />
+          </div>
+        )}
 
         <FloatingReactions floating={floating} bundle={bundle} />
 
-        <div className="absolute inset-x-4 bottom-3 flex items-center gap-3">
+        <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3">
           <button
             type="button"
             aria-label={playback.playing ? "Pause for everyone" : "Play for everyone"}

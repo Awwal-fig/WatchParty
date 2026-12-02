@@ -26,6 +26,11 @@ export type RoomSignals = {
   ) => void;
   /** Someone sent a reaction; float it over the film. */
   onReaction?: (emoji: string, participantId: string) => void;
+  /** The host changed who may control playback, or who is muted. */
+  onPermissions?: (
+    canControl: Record<string, boolean>,
+    muted: Record<string, boolean>,
+  ) => void;
   onHostLeft?: (deadline: number) => void;
   onHostBack?: () => void;
   onEnded?: (reason: "host_ended" | "host_gone" | "inactive") => void;
@@ -63,6 +68,9 @@ export function useRoomSignals(room: Room | null, handlers: RoomSignals) {
           break;
         case "reaction":
           latest.current.onReaction?.(message.emoji, message.participantId);
+          break;
+        case "room.permissions_changed":
+          latest.current.onPermissions?.(message.canControl, message.muted);
           break;
         case "room.host_left":
           latest.current.onHostLeft?.(message.deadline);

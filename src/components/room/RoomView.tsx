@@ -33,6 +33,7 @@ import { type Problem, PROBLEMS } from "./room-data";
 import { useRoomChat } from "./useRoomChat";
 import { useRoomDetails, type RoomDetails } from "./useRoomDetails";
 import { useRoomSignals } from "./useRoomSignals";
+import { useHostTools } from "./useHostTools";
 import { useReactions } from "./FloatingReactions";
 
 type Stage = "lobby" | "countdown" | "playing" | "wrap";
@@ -105,7 +106,7 @@ export function RoomView({ code }: { code: string }) {
   const router = useRouter();
   const [moved, setStage] = useState<Stage>();
   const [ready, setReady] = useState(false);
-  const canControl = useCanControl();
+  const canControlByUrl = useCanControl();
   const hostOverride = useHostOverride();
   const askedProblem = useProblemParam();
   const online = useOnline();
@@ -144,6 +145,20 @@ export function RoomView({ code }: { code: string }) {
   // seconds later. Taking whichever we have stops the host being shown
   // the viewer's lobby while they wait to connect.
   const isHost = hostOverride ?? you?.isHost ?? room.you?.isHost ?? false;
+
+  // What the host has allowed, as broadcast by the server when they
+  // change it. Until one arrives the room is in its default state,
+  // where everyone may control playback.
+  const [allowedToControl, setAllowedToControl] =
+    useState<Record<string, boolean>>();
+
+  const canControl = !canControlByUrl
+    ? false
+    : isHost
+      ? true
+      : allowedToControl
+        ? (allowedToControl[youId ?? ""] ?? false)
+        : true;
 
   // What the host picked in setup, when they came through that flow.
   const setup = useSetup();
@@ -188,6 +203,8 @@ export function RoomView({ code }: { code: string }) {
     typeof window === "undefined" ? undefined : unfinishedShareRun(),
   );
   const chat = useRoomChat(code, live.room);
+  // Locking, muting, removing and handing out playback control.
+  const hostTools = useHostTools(code, { locked: room.locked, code });
   // Reactions live here, not inside each player, so one arriving from
   // someone else can be floated on this screen too. They used to be
   // purely local: you saw your own and nobody else's.
@@ -237,6 +254,9 @@ export function RoomView({ code }: { code: string }) {
     onReaction: (emoji, participantId) => {
       // Your own comes back from the server; you already saw it.
       if (participantId !== youId) reactions.react(emoji);
+    },
+    onPermissions: (canControlMap) => {
+      setAllowedToControl(canControlMap);
     },
     onEnded: (reason) => {
       router.push(reason === "host_ended" ? "/?closed=ended" : "/?closed=host-left");
@@ -326,6 +346,7 @@ export function RoomView({ code }: { code: string }) {
     isHost,
     viewer,
     hostFilm,
+    host: isHost ? hostTools : undefined,
     chat,
     reactions,
     onReact: sendReaction,
@@ -436,6 +457,7 @@ type RoomProps = {
   /** True when the host's own film is on screen behind the player, so
    *  the player draws no picture and nothing opaque over it. */
   hostFilm?: boolean;
+  host?: ReturnType<typeof useHostTools>;
   chat: ReturnType<typeof useRoomChat>;
   reactions: ReturnType<typeof useReactions>;
   onReact: (emoji: string) => void;
@@ -471,6 +493,7 @@ function DesktopRoom({
   isHost,
   viewer,
   hostFilm,
+  host,
   chat,
   reactions,
   onReact,
@@ -509,6 +532,7 @@ function DesktopRoom({
           isHost={isHost}
           viewer={viewer}
           hostFilm={hostFilm}
+          host={host}
           playback={playback}
           seedMessages={chat.floating}
           people={people}

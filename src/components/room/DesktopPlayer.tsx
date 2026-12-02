@@ -15,6 +15,7 @@ import { StopSharingModal } from "@/components/modals/StopSharingModal";
 import { LiveChatPanel, type ChatLine } from "./LiveChatPanel";
 import { LockedNotice } from "./LockedNotice";
 import { PeoplePanel, type ControlMode } from "./PeoplePanel";
+import type { HostTools } from "./useHostTools";
 import { PersonMenu } from "./PersonMenu";
 import {
   BackInSyncToast,
@@ -57,6 +58,7 @@ export function DesktopPlayer({
   onSendChat,
   reactions,
   onReact,
+  host,
   onStopSharing,
   onEndRoom,
   onLeave,
@@ -102,6 +104,8 @@ export function DesktopPlayer({
    *  float here too, not only your own. */
   reactions: ReturnType<typeof useReactions>;
   onReact: (emoji: string) => void;
+  /** The host's controls over the room; absent for viewers. */
+  host?: HostTools;
   onStopSharing?: () => void;
   onEndRoom?: () => void;
   onLeave?: () => void;
@@ -122,10 +126,14 @@ export function DesktopPlayer({
   const [menuFor, setMenuFor] = useState<Person>();
   const [reportFor, setReportFor] = useState<Person>();
   const [confirmEnd, setConfirmEnd] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const [controlMode, setControlMode] = useState<ControlMode>("everyone");
-  const [allowed, setAllowed] = useState<string[]>([]);
   const [toast, setToast] = useState<string>();
+  // The host's switches reach the server through here. They used to set
+  // local state and show a toast claiming it had worked.
+  const { locked, controlMode, allowed } = host ?? {
+    locked: false,
+    controlMode: "everyone" as ControlMode,
+    allowed: [] as string[],
+  };
   const { messages } = useFloatingChat(seedMessages);
   const { floating, bundle } = reactions;
   const react = onReact;
@@ -296,12 +304,16 @@ export function DesktopPlayer({
               allowed={allowed}
               onClose={() => setPanel(undefined)}
               onLockedChange={(next) => {
-                setLocked(next);
+                void host?.setLocked(next);
                 setToast(next ? "Room locked" : "Room unlocked");
               }}
-              onNewCode={() => setToast("New code made")}
-              onControlModeChange={setControlMode}
-              onAllowedChange={setAllowed}
+              onNewCode={() => {
+                void host?.newCode().then((made) => {
+                  setToast(made ? `New code: ${made}` : "Couldn't make a new code");
+                });
+              }}
+              onControlModeChange={(mode) => void host?.setControlMode(mode)}
+              onAllowedChange={(ids) => void host?.setAllowed(ids)}
               onEndRoom={() => setConfirmEnd(true)}
               onOpenPerson={setMenuFor}
             />
@@ -322,10 +334,12 @@ export function DesktopPlayer({
               person={menuFor}
               isHost={isHost}
               onMute={() => {
+                void host?.setMuted(menuFor.id, true);
                 setToast(`${menuFor.name} is muted`);
                 setMenuFor(undefined);
               }}
               onRemove={() => {
+                void host?.remove(menuFor.id);
                 setToast(`${menuFor.name} was removed`);
                 setMenuFor(undefined);
               }}

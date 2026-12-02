@@ -55,7 +55,7 @@ export type ViewerStream = {
  *  cost is that a bad connection shows as a brief freeze rather than
  *  being hidden. Both the picture and the sound get the same target, or
  *  they would drift apart from each other. */
-const PLAYOUT_TARGET_MS = 90;
+const PLAYOUT_TARGET_MS = 40;
 
 type TunableReceiver = RTCRtpReceiver & {
   playoutDelayHint?: number;
@@ -79,16 +79,6 @@ function keepCloseToLive(track: RemoteTrack) {
   } catch {
     // As above.
   }
-}
-
-/** On screen right now. The desktop and mobile layouts are both
- *  mounted with CSS hiding one, so at any moment some of the registered
- *  elements measure nothing at all; attaching the film to those is what
- *  left a phone in landscape looking at a blank player. */
-function onScreen(element: HTMLVideoElement) {
-  if (element.offsetParent === null) return false;
-  const box = element.getBoundingClientRect();
-  return box.width > 0 && box.height > 0;
 }
 
 function isMovieTrack(publication: RemoteTrackPublication) {
@@ -177,15 +167,18 @@ export function useViewerStream(room: Room | null): ViewerStream {
       keepCloseToLive(track);
 
       if (track.kind === Track.Kind.Video) {
-        // Whichever layout is actually showing. If none has been laid
-        // out yet, fall back to all of them rather than none.
-        const showing = elements.filter(onScreen);
-        const targets = showing.length > 0 ? showing : elements;
-        if (targets.length === 0) return;
+        if (elements.length === 0) return;
 
+        // Every registered element, including the ones CSS is currently
+        // hiding. Attaching only to the visible one was an attempt to
+        // stop adaptiveStream pausing the track — but adaptiveStream is
+        // off now, so the restriction bought nothing and cost the
+        // picture whenever the phone turned and the element that had
+        // the film was no longer the one on screen.
+        //
         // The elements carry the picture only; they are marked muted
         // where they are written, so the film is never heard twice.
-        for (const element of targets) track.attach(element);
+        for (const element of elements) track.attach(element);
         videoTracks.add(track);
         setReceiving(true);
         return;
