@@ -12,11 +12,10 @@ import { HostingNeedsLaptopSheet } from "@/components/modals/HostingNeedsLaptopS
 import { JoinRoomModal } from "@/components/modals/JoinRoomModal";
 import { type ClosedReason, RoomClosedModal } from "@/components/modals/RoomClosedModal";
 import { RoomCodeModal } from "@/components/modals/RoomCodeModal";
-import { browserCanCapture, isHandheld } from "@/lib/device";
+import { browserCanCapture, useCanHost } from "@/lib/device";
 import { saveSetup } from "@/lib/handoff";
 import type { ChosenMovie } from "@/lib/movie";
 import type { ConnectionResult, Quality } from "@/lib/speedtest";
-import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /** The room this visitor has just created or is joining. Until an API
  *  call fills it in, the screens fall back to the example from the
@@ -182,8 +181,12 @@ export function HomeModals({
     kind: "browser",
   });
 
-  const compact = useMediaQuery("(max-width: 767px)");
-  const hostable = !compact && !isHandheld();
+  // Hosting is gated on what the browser can actually do, not on the
+  // size of the screen. Android Chrome can capture a playing <video>
+  // and so can host; no WebKit browser can, which rules out every
+  // browser on an iPhone or iPad whatever it is called. The old rule
+  // turned away Android phones that were perfectly capable.
+  const hostable = useCanHost();
 
   const wantsCreate = view.kind === "create";
   const showCreate = wantsCreate && hostable;

@@ -33,6 +33,10 @@ export type HostStream = {
   src?: string;
   sharing: boolean;
   error?: string;
+  /** Sharing worked, but something about it is worth saying — the film
+   *  going out silently, above all. Not a failure: the evening carries
+   *  on, the host just needs to know before everyone asks. */
+  warning?: string;
   start: () => Promise<boolean>;
   stop: () => Promise<void>;
 };
@@ -53,6 +57,7 @@ export function useHostStream(
 
   const [sharing, setSharing] = useState(false);
   const [error, setError] = useState<string>();
+  const [warning, setWarning] = useState<string>();
 
   const chosen = enabled ? takeChosenFile() : undefined;
 
@@ -77,11 +82,17 @@ export function useHostStream(
 
       markShareStep("playing");
 
-      publishedRef.current = await publishMovie(room, video, quality);
+      const published = await publishMovie(room, video, quality);
+      publishedRef.current = published;
       markShareStep("done");
       clearShareRun();
       setSharing(true);
       setError(undefined);
+      setWarning(
+        published.silent
+          ? "This film is playing with no sound. Your browser can't decode its audio — usually AC3 or DTS. Convert the audio to AAC and everyone will hear it."
+          : undefined,
+      );
 
       // Ask the laptop to stay awake while sharing (§7.1.7).
       try {
@@ -134,5 +145,14 @@ export function useHostStream(
     };
   }, []);
 
-  return { attachVideo, element, src: chosen?.url, sharing, error, start, stop };
+  return {
+    attachVideo,
+    element,
+    src: chosen?.url,
+    sharing,
+    error,
+    warning,
+    start,
+    stop,
+  };
 }

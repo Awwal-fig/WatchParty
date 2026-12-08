@@ -1,15 +1,21 @@
-/** Hosting is laptop-only (build spec §2, §10): phones and tablets can join
- *  and watch but cannot host.
+import { useSyncExternalStore } from "react";
+
+/** Who can host.
  *
- *  Two separate questions, deliberately kept apart:
+ *  The build spec made this laptop-only (§2, §10), and for a while the
+ *  code asked "is this a phone?". It now asks the question that
+ *  actually decides the matter: can this browser capture a playing
+ *  <video> element and publish it?
  *
- *  - `isHandheld()` — is this a phone or tablet? This alone decides whether
- *    "Create a room" opens the Create modal (1.2, Figma 31:822) or the
- *    "Hosting works on a laptop for now" sheet (M1.0b, Figma 46:889).
- *  - `browserCanCapture()` — can this browser capture a <video> element?
- *    A laptop on Safari or Firefox fails this, but it is still a laptop: the
- *    spec answers it at the file step with screen 3.3 ("Your browser can't
- *    share movies"), never with the phone sheet.
+ *  - Android Chrome can, so an Android phone can host.
+ *  - No browser on iOS can, because every one of them is WebKit
+ *    underneath and WebKit has never implemented captureStream. An
+ *    iPhone gets the "hosting needs another device" sheet.
+ *  - A laptop on Safari or Firefox is in the same position as the
+ *    iPhone, and gets the same answer.
+ *
+ *  `isHandheld()` is still here because the layout cares which kind of
+ *  device this is, even though hosting no longer does.
  */
 
 /** A phone or tablet: no hosting, per build spec §10. */
@@ -35,9 +41,11 @@ export function isHandheld() {
   return coarsePointer && cannotHover && touchPoints > 0;
 }
 
-/** Can host: a laptop or desktop. */
+/** Can host: any browser that can capture a playing <video>, phones
+ *  included. Safari and every browser on iOS cannot, because WebKit
+ *  does not implement captureStream at all. */
 export function canHost() {
-  return !isHandheld();
+  return browserCanCapture();
 }
 
 /** Can this browser capture the <video> element? Chrome and Edge can;
@@ -54,5 +62,16 @@ export function browserCanCapture() {
   return (
     typeof proto.captureStream === "function" ||
     typeof proto.mozCaptureStream === "function"
+  );
+}
+
+/** `canHost()` for components, without tripping over the server render.
+ *  The server has no browser to ask, so it answers "no" and the client
+ *  corrects it on hydration. */
+export function useCanHost() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => canHost(),
+    () => false,
   );
 }

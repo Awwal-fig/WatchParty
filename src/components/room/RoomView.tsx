@@ -384,6 +384,20 @@ export function RoomView({ code }: { code: string }) {
 
       {/* Sharing went wrong. The host used to get no word of this at
           all — the film simply played to them and to no one else. */}
+      {isHost && !hostStream.error && hostStream.warning ? (
+        <div className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+          <div className="flex max-w-[560px] items-start gap-3 rounded-2xl border border-[color:var(--color-glass-border)] bg-[rgba(11,11,18,0.94)] px-5 py-4 backdrop-blur-[6px]">
+            <span aria-hidden className="text-xl leading-none">
+              🔇
+            </span>
+            <div className="flex flex-col gap-1 text-left">
+              <p className="text-sm font-bold text-white">Playing without sound</p>
+              <p className="text-sm text-secondary">{hostStream.warning}</p>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {isHost && hostStream.error ? (
         <div className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
           <div className="flex max-w-[560px] items-start gap-3 rounded-2xl border border-[#f04438]/50 bg-[rgba(11,11,18,0.94)] px-5 py-4 backdrop-blur-[6px]">
@@ -628,11 +642,13 @@ function MobileRoom({
   stage,
   ready,
   canControl,
+  isHost,
   viewer,
   chat,
   reactions,
   onReact,
   playback,
+  onStart,
   onDone,
   onReady,
 }: RoomProps) {
@@ -680,7 +696,7 @@ function MobileRoom({
           <div className="relative px-4 pb-10 pt-2">
             <LobbyCard
               size="sm"
-              variant="viewer"
+              variant={isHost ? "host" : "viewer"}
               roomName={room.name}
               hostName={room.host}
               roomType={room.type}
@@ -688,6 +704,7 @@ function MobileRoom({
               people={people}
               youId={youId ?? ""}
               isReady={ready}
+              onStart={onStart}
               onReady={onReady}
             />
           </div>

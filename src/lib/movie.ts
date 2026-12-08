@@ -57,23 +57,36 @@ const UNPLAYABLE = new Set([
   "3gp",
 ]);
 
-/** Containers a browser can be expected to play. */
-const PLAYABLE = new Set(["mp4", "m4v", "mov", "webm"]);
+/** Containers a browser can be expected to play. Not a whitelist: a
+ *  file with an unfamiliar extension is still offered to the browser
+ *  and judged on whether it actually decodes. This list only saves the
+ *  wait for the obvious cases. */
+const PLAYABLE = new Set(["mp4", "m4v", "mov", "webm", "ogv", "ogg", "mpd"]);
 
 function extensionOf(file: File) {
   return file.name.split(".").pop()?.toLowerCase() ?? "";
 }
 
-/** A quick verdict before anything heavy happens. */
+/** A quick verdict before anything heavy happens.
+ *
+ *  Only the containers that certainly cannot work are refused outright.
+ *  Everything else is given to the browser to try, because the only
+ *  authority on whether a file plays here is the browser itself — an
+ *  extension list would turn away perfectly good files with unusual
+ *  names, and let through an .mp4 holding something undecodable. */
 export function browserCanPlay(file: File): boolean {
   const extension = extensionOf(file);
   if (UNPLAYABLE.has(extension)) return false;
   if (PLAYABLE.has(extension)) return true;
 
-  // An unfamiliar extension: ask the browser about the type, if the
-  // operating system gave us one. "" means it cannot play it.
-  if (file.type) return document.createElement("video").canPlayType(file.type) !== "";
-  return false;
+  // An unfamiliar extension. If the system gave us a type, ask the
+  // browser; "" is a definite no. With no type at all, try it anyway
+  // and let the decode test below be the judge.
+  if (file.type) {
+    return document.createElement("video").canPlayType(file.type) !== "";
+  }
+
+  return true;
 }
 
 /** How long to wait for a file to describe itself before giving up. A

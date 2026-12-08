@@ -106,6 +106,12 @@ export type PublishedMovie = {
   stream: MediaStream;
   video: LocalTrackPublication;
   audio?: LocalTrackPublication;
+  /** True when the film is going out with no sound at all, because the
+   *  browser could not decode this file's audio. AC3 and DTS are the
+   *  usual culprits: both are common in downloaded films and neither
+   *  can be decoded by any browser. The picture plays perfectly, which
+   *  is what makes it so confusing when nobody can hear anything. */
+  silent: boolean;
 };
 
 /** Publishes the captured film to the room.
@@ -218,7 +224,12 @@ export async function publishMovie(
 
   markShareStep("audio-published");
 
-  return { stream, video: videoPublication, audio: audioPublication };
+  return {
+    stream,
+    video: videoPublication,
+    audio: audioPublication,
+    silent: !audioPublication,
+  };
 }
 
 /** Stops sharing: unpublishes both tracks and releases the capture. */

@@ -69,7 +69,7 @@ export function ChooseMovieModal({
       <input
         ref={inputRef}
         type="file"
-        accept=".mp4,.m4v,.mov,.webm,video/mp4,video/quicktime,video/webm"
+        accept="video/*"
         className="sr-only"
         onChange={(event) => take(event.target.files?.[0])}
       />
