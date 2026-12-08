@@ -274,3 +274,40 @@ export async function probeFile(file: File): Promise<Diagnosis> {
   const codecs = codecsFromHeader(container, head);
   return diagnose(container, codecs);
 }
+
+/** How big, rounded hard. Enough to reason about upload times, far too
+ *  coarse to say anything about a particular file. */
+const SIZE_BUCKET_MB = 500;
+
+/** Reports what the probe found, so the question of which failures are
+ *  common can be answered by counting rather than by guessing.
+ *
+ *  Sends the verdict and nothing else: no file name, no room, nothing
+ *  read from inside the file. Fire and forget — it never blocks the
+ *  person and never surfaces an error, because a measurement that can
+ *  break the thing it measures is not worth having.
+ */
+export function recordProbe(diagnosis: Diagnosis, sizeBytes?: number) {
+  if (typeof window === "undefined") return;
+
+  const sizeBucketMb =
+    typeof sizeBytes === "number" && Number.isFinite(sizeBytes)
+      ? Math.round(sizeBytes / 1_000_000 / SIZE_BUCKET_MB) * SIZE_BUCKET_MB
+      : undefined;
+
+  void fetch("/api/probes", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    keepalive: true,
+    body: JSON.stringify({
+      container: diagnosis.container,
+      verdict: diagnosis.verdict,
+      videoCodec: diagnosis.videoCodec,
+      audioCodec: diagnosis.audioCodec,
+      repackageable: diagnosis.repackageable,
+      sizeBucketMb,
+    }),
+  }).catch(() => {
+    // Nothing to do and nobody to tell.
+  });
+}

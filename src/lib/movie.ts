@@ -10,6 +10,9 @@ export type ChosenMovie = {
   /** A frame grabbed from the file, used as the card thumbnail. */
   thumbnail?: string;
   url: string;
+  /** What the probe found. Carried so the file's real container and
+   *  codecs can be recorded, rather than assumed. */
+  diagnosis: Diagnosis;
 };
 
 export function formatDuration(seconds: number) {
@@ -172,6 +175,7 @@ export async function inspectMovie(file: File): Promise<ChosenMovie> {
         sizeBytes: file.size,
         format: fileFormat(file),
         url,
+        diagnosis,
       };
 
       // Grab a frame a little way in, so we don't land on a black opening.

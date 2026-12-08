@@ -12,7 +12,7 @@ import {
   inspectMovie,
   UnplayableFileError,
 } from "@/lib/movie";
-import type { Diagnosis } from "@/lib/video-probe";
+import { type Diagnosis, recordProbe } from "@/lib/video-probe";
 
 /** 3.1 Choose the movie — Figma 38:64.
  *  3.1b Movie selected — Figma 38:149. Same modal, two states. */
@@ -43,23 +43,30 @@ export function ChooseMovieModal({
     setReading(true);
     try {
       const movie = await inspectMovie(file);
+      // Recorded for the files that work as well as the ones that do
+      // not: without the ones that work there is no denominator, and
+      // "80% of failures are MKV" says nothing about how often anyone
+      // actually hits a failure.
+      recordProbe(movie.diagnosis, file.size);
       // The room needs the file itself to capture from, not just its
       // details.
       keepChosenFile(file, movie.url);
       onPicked(movie);
     } catch (cause) {
       // The probe knows why; anything else is a surprise and says so.
-      onUnplayable(
+      const diagnosis =
         cause instanceof UnplayableFileError
           ? cause.diagnosis
-          : {
+          : ({
               container: "unknown",
               verdict: "unreadable",
               repackageable: false,
               message:
                 "Something went wrong reading that file. Try another, or convert it to MP4.",
-            },
-      );
+            } as const);
+
+      recordProbe(diagnosis, file.size);
+      onUnplayable(diagnosis);
     } finally {
       setReading(false);
     }
