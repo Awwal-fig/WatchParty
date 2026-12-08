@@ -70,7 +70,13 @@ export function useHostStream(
     try {
       // Audio tracks only exist once playback has begun (§7.1.3), so the
       // film starts before anything is captured.
-      video.muted = false;
+      //
+      // Muted on purpose: this element is the one being captured, and
+      // the host does not watch it. They watch the mirror, a second
+      // behind, and hear that instead. Muting changes what reaches the
+      // speakers, not what `captureStream` publishes, so the room still
+      // gets the sound.
+      video.muted = true;
       await video.play();
 
       // Playing is not the same as decoding. A container Chrome cannot

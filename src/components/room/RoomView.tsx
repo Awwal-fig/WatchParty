@@ -32,6 +32,7 @@ import { initialsFor, type Person } from "./room-data";
 import { type Problem, PROBLEMS } from "./room-data";
 import { useRoomChat } from "./useRoomChat";
 import { useRoomDetails, type RoomDetails } from "./useRoomDetails";
+import { SYNC_DELAY_SEC, useDelayedMirror } from "./useDelayedMirror";
 import { useRoomSignals } from "./useRoomSignals";
 import { useHostTools } from "./useHostTools";
 import { useReactions } from "./FloatingReactions";
@@ -79,6 +80,17 @@ function useProblemParam(): Problem | undefined {
   );
   const asked = new URLSearchParams(search).get("problem");
   return PROBLEMS.includes(asked as Problem) ? (asked as Problem) : undefined;
+}
+
+/** ?sync=off lets the host watch their own copy at real time again,
+ *  which is the only way to see the difference the delay makes. */
+function useSyncParam() {
+  const search = useSyncExternalStore(
+    subscribeToHistory,
+    () => window.location.search,
+    () => "",
+  );
+  return new URLSearchParams(search).get("sync") !== "off";
 }
 
 /** Who you are in the room is decided by the server, which stamps the
@@ -195,6 +207,19 @@ export function RoomView({ code }: { code: string }) {
   // the page and the picture never appears. So it stays put and only
   // its size changes.
   const hostFilm = Boolean(isHost && hostSrc);
+
+  // The host sits a second behind their own film so that what they see
+  // is what the room sees. ?sync=off puts them back in front, which is
+  // the only way to compare the two.
+  // Always two elements, so there is one code path: with the delay set
+  // to zero the mirror simply tracks the source, which is how it
+  // behaved before.
+  const matchRoom = useSyncParam();
+  const { attachMirror } = useDelayedMirror(
+    hostStream.element,
+    hostFilm,
+    matchRoom ? SYNC_DELAY_SEC : 0,
+  );
 
   // If the tab died last time ("Aw, Snap!") there is no error to catch
   // and no console left to read, so the only account of what happened
@@ -370,16 +395,30 @@ export function RoomView({ code }: { code: string }) {
   return (
     <>
       {hostFilm ? (
-        <video
-          ref={attachHostVideo}
-          src={hostSrc}
-          playsInline
-          className={
-            showingFilm
-              ? "fixed inset-0 h-full w-full bg-black object-contain"
-              : "pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
-          }
-        />
+        <>
+          {/* The element the room receives. Hidden and muted: it runs at
+              real time, and the host neither watches nor hears it. */}
+          <video
+            ref={attachHostVideo}
+            src={hostSrc}
+            playsInline
+            muted
+            className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
+          />
+
+          {/* The element the host watches, held a second behind so what
+              they see is what the room is seeing. */}
+          <video
+            ref={attachMirror}
+            src={hostSrc}
+            playsInline
+            className={
+              showingFilm
+                ? "fixed inset-0 h-full w-full bg-black object-contain"
+                : "pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
+            }
+          />
+        </>
       ) : null}
 
       {/* Sharing went wrong. The host used to get no word of this at
