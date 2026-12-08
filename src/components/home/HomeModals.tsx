@@ -265,8 +265,8 @@ export function HomeModals({
         onPicked={setMovie}
         onCleared={() => setMovie(undefined)}
         onUseMovie={() => go({ kind: "quality" })}
-        onUnplayable={(format) => {
-          setShareProblem({ kind: "file", format });
+        onUnplayable={(diagnosis) => {
+          setShareProblem({ kind: "file", diagnosis });
           go({ kind: "cantshare" });
         }}
       />

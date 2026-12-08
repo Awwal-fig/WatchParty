@@ -7,11 +7,12 @@ import { cn } from "@/lib/cn";
 import { keepChosenFile } from "@/lib/handoff";
 import {
   type ChosenMovie,
-  fileFormat,
   formatDuration,
   formatSize,
   inspectMovie,
+  UnplayableFileError,
 } from "@/lib/movie";
+import type { Diagnosis } from "@/lib/video-probe";
 
 /** 3.1 Choose the movie — Figma 38:64.
  *  3.1b Movie selected — Figma 38:149. Same modal, two states. */
@@ -30,8 +31,8 @@ export function ChooseMovieModal({
   onPicked: (movie: ChosenMovie) => void;
   onCleared: () => void;
   onUseMovie: () => void;
-  /** Hand off to 3.3 with the format we could not play. */
-  onUnplayable: (format: string) => void;
+  /** Hand off to 3.3 with what is actually wrong with the file. */
+  onUnplayable: (diagnosis: Diagnosis) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -46,8 +47,19 @@ export function ChooseMovieModal({
       // details.
       keepChosenFile(file, movie.url);
       onPicked(movie);
-    } catch {
-      onUnplayable(fileFormat(file));
+    } catch (cause) {
+      // The probe knows why; anything else is a surprise and says so.
+      onUnplayable(
+        cause instanceof UnplayableFileError
+          ? cause.diagnosis
+          : {
+              container: "unknown",
+              verdict: "unreadable",
+              repackageable: false,
+              message:
+                "Something went wrong reading that file. Try another, or convert it to MP4.",
+            },
+      );
     } finally {
       setReading(false);
     }

@@ -1,3 +1,4 @@
+import { type Diagnosis, probeFile } from "./video-probe";
 /** Details of the host's chosen file (build spec §5: movie_title,
  *  movie_duration_sec, movie_size_bytes). The file itself never leaves the
  *  laptop — only the live stream is shared. */
@@ -93,16 +94,39 @@ export function browserCanPlay(file: File): boolean {
  *  file Chrome cannot demux may simply never answer. */
 const INSPECT_TIMEOUT_MS = 20_000;
 
-/** Loads the file in a detached <video> to check it plays here, then grabs a
- *  frame for the card. Rejects when there is no playable video track —
- *  screen 3.3. */
-export function inspectMovie(file: File): Promise<ChosenMovie> {
-  return new Promise((resolve, reject) => {
-    if (!browserCanPlay(file)) {
-      reject(new Error("container"));
-      return;
-    }
+/** Thrown when a file cannot be used, carrying the reason in enough
+ *  detail for the screen to say something useful. */
+export class UnplayableFileError extends Error {
+  constructor(readonly diagnosis: Diagnosis) {
+    super(diagnosis.message);
+    this.name = "UnplayableFileError";
+  }
+}
 
+/** The fallback when the probe found nothing wrong and the browser
+ *  still refused the file. */
+function unreadable(container: Diagnosis["container"]): Diagnosis {
+  return {
+    container,
+    verdict: "unreadable",
+    repackageable: false,
+    message:
+      "This file won't open here. It may be damaged, or packaged in a way browsers don't read. Converting it to MP4 usually fixes it.",
+  };
+}
+
+/** Checks a file and, if it plays, grabs a frame for the card.
+ *
+ *  The file's own bytes are read first, which says what it really is
+ *  and what is inside it — so a refusal can name the actual problem
+ *  rather than reporting that something, somewhere, did not work. */
+export async function inspectMovie(file: File): Promise<ChosenMovie> {
+  const diagnosis = await probeFile(file);
+  if (diagnosis.verdict !== "ok") {
+    throw new UnplayableFileError(diagnosis);
+  }
+
+  return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const video = document.createElement("video");
     video.preload = "metadata";
@@ -118,7 +142,8 @@ export function inspectMovie(file: File): Promise<ChosenMovie> {
       video.removeAttribute("src");
       video.load();
       URL.revokeObjectURL(url);
-      reject(new Error(reason));
+      void reason;
+      reject(new UnplayableFileError(unreadable(diagnosis.container)));
     };
 
     const done = (movie: ChosenMovie) => {

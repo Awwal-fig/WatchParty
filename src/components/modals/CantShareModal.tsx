@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import type { Diagnosis } from "@/lib/video-probe";
 import { ModalButton } from "@/components/ui/ModalButton";
 
 /** 3.3 Can't share — Figma 38:340. One layout, two cases: a file this
  *  browser won't play, and a browser that can't share at all. */
 export type CantShareReason =
-  | { kind: "file"; format: string }
+  | { kind: "file"; diagnosis: Diagnosis }
   | { kind: "browser" };
 
 export function CantShareModal({
@@ -22,12 +23,21 @@ export function CantShareModal({
   onChooseAnother: () => void;
 }) {
   const isFile = reason.kind === "file";
-  const title = isFile ? "This file won't play here" : "Your browser can't share movies";
-  // MKV is the common case and deserves naming: no browser plays it, so
-  // "try another file" would be misleading advice.
-  const body = isFile
-    ? `No browser can play ${reason.format} files — it's the container, not your copy of the film. Convert it to MP4 and it will work. That takes a few minutes and doesn't lose quality.`
-    : "Use the latest Chrome or Edge to host.";
+  const diagnosis = reason.kind === "file" ? reason.diagnosis : undefined;
+
+  // The title names the actual problem. "This file won't play here" was
+  // true of every failure and told nobody anything: a film whose sound
+  // is AC3 plays perfectly and is silent, which is a different problem
+  // with a different fix.
+  const title = !isFile
+    ? "Your browser can't share movies"
+    : diagnosis?.verdict === "audio-codec"
+      ? "This film would play silently"
+      : diagnosis?.verdict === "video-codec"
+        ? "This film needs converting"
+        : "This file won't play here";
+
+  const body = diagnosis?.message ?? "Use the latest Chrome or Edge to host.";
 
   return (
     <Modal
@@ -41,6 +51,7 @@ export function CantShareModal({
         isFile={isFile}
         title={title}
         body={body}
+        repackageable={diagnosis?.repackageable ?? false}
         onChooseAnother={onChooseAnother}
       />
     </Modal>
@@ -53,11 +64,15 @@ function CantShareBody({
   isFile,
   title,
   body,
+  repackageable,
   onChooseAnother,
 }: {
   isFile: boolean;
   title: string;
   body: string;
+  /** The streams inside are fine and only the wrapper is wrong, so the
+   *  conversion is a repackage: seconds, not an afternoon. */
+  repackageable: boolean;
   onChooseAnother: () => void;
 }) {
   const [showSteps, setShowSteps] = useState(false);
@@ -85,9 +100,10 @@ function CantShareBody({
             </li>
             <li>
               Click <strong>Customise</strong>, and under the video tab tick{" "}
-              <strong>Keep original video track</strong>. This repackages the
-              film instead of re-encoding it, so it finishes in under a
-              minute rather than taking hours.
+              <strong>Keep original video track</strong>.{" "}
+              {repackageable
+                ? "This film's picture is already in a format browsers play, so this repackages it instead of re-encoding — under a minute, and no quality lost."
+                : "Leave this unticked if the picture itself needs converting; it will take considerably longer."}
             </li>
             <li>
               <strong>Save as File</strong>, then choose the new .mp4 here.
