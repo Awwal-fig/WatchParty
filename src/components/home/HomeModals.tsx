@@ -13,7 +13,12 @@ import { JoinRoomModal } from "@/components/modals/JoinRoomModal";
 import { type ClosedReason, RoomClosedModal } from "@/components/modals/RoomClosedModal";
 import { RoomCodeModal } from "@/components/modals/RoomCodeModal";
 import { browserCanCapture, useCanHost } from "@/lib/device";
-import { saveSetup } from "@/lib/handoff";
+import { keepChosenFile, saveSetup } from "@/lib/handoff";
+import {
+  repackageToMp4,
+  TooLargeToRepackageError,
+} from "@/lib/convert/repackage";
+import { inspectMovie } from "@/lib/movie";
 import type { ChosenMovie } from "@/lib/movie";
 import type { ConnectionResult, Quality } from "@/lib/speedtest";
 
@@ -177,9 +182,50 @@ export function HomeModals({
   );
 
   const [movie, setMovie] = useState<ChosenMovie>();
+  // The film that was turned away, held so it can be repackaged in
+  // place rather than chosen again.
+  const [rejected, setRejected] = useState<File>();
+  const [converting, setConverting] = useState(false);
+  const [convertProgress, setConvertProgress] = useState(0);
+
   const [shareProblem, setShareProblem] = useState<CantShareReason>({
     kind: "browser",
   });
+
+  const repackage = useCallback(async () => {
+    if (!rejected) return;
+
+    setConverting(true);
+    setConvertProgress(0);
+
+    try {
+      const mp4 = await repackageToMp4(rejected, ({ ratio }) =>
+        setConvertProgress(ratio),
+      );
+      const inspected = await inspectMovie(mp4);
+      keepChosenFile(mp4, inspected.url);
+      setMovie(inspected);
+      setRejected(undefined);
+      go({ kind: "quality" }, true);
+    } catch (cause) {
+      console.error("[watchparty] repackaging failed", cause);
+      setShareProblem({
+        kind: "file",
+        diagnosis: {
+          container: "unknown",
+          verdict: "unreadable",
+          repackageable: false,
+          message:
+            cause instanceof TooLargeToRepackageError
+              ? "This film is too large to repackage in the browser. Converting it with VLC takes about a minute and has no size limit."
+              : "Repackaging didn't work on this film. Converting it with VLC should do it.",
+        },
+      });
+    } finally {
+      setConverting(false);
+    }
+  }, [rejected, go]);
+
 
   // Hosting is gated on what the browser can actually do, not on the
   // size of the screen. Android Chrome can capture a playing <video>
@@ -265,8 +311,10 @@ export function HomeModals({
         onPicked={setMovie}
         onCleared={() => setMovie(undefined)}
         onUseMovie={() => go({ kind: "quality" })}
-        onUnplayable={(diagnosis) => {
+        onUnplayable={(diagnosis, file) => {
           setShareProblem({ kind: "file", diagnosis });
+          // Kept so it can be repackaged without asking for it again.
+          setRejected(file);
           go({ kind: "cantshare" });
         }}
       />
@@ -282,8 +330,13 @@ export function HomeModals({
         open={view.kind === "cantshare"}
         onOpenChange={keepOpen}
         reason={shareProblem}
+        sizeBytes={rejected?.size}
+        converting={converting}
+        progress={convertProgress}
+        onRepackage={rejected ? repackage : undefined}
         onChooseAnother={() => {
           setMovie(undefined);
+          setRejected(undefined);
           go({ kind: "movie" }, true);
         }}
       />

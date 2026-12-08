@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Modal } from "@/components/ui/Modal";
+import { MAX_REPACKAGE_BYTES } from "@/lib/convert/repackage";
 import type { Diagnosis } from "@/lib/video-probe";
 import { ModalButton } from "@/components/ui/ModalButton";
 
@@ -15,13 +16,25 @@ export function CantShareModal({
   open,
   onOpenChange,
   reason,
+  sizeBytes,
+  converting = false,
+  progress = 0,
+  onRepackage,
   onChooseAnother,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   reason: CantShareReason;
+  /** The chosen file's size, which decides whether repackaging it here
+   *  is possible at all. */
+  sizeBytes?: number;
+  converting?: boolean;
+  /** 0 to 1 while converting. */
+  progress?: number;
+  onRepackage?: () => void;
   onChooseAnother: () => void;
 }) {
+  const tooLarge = (sizeBytes ?? 0) > MAX_REPACKAGE_BYTES;
   const isFile = reason.kind === "file";
   const diagnosis = reason.kind === "file" ? reason.diagnosis : undefined;
 
@@ -52,6 +65,11 @@ export function CantShareModal({
         title={title}
         body={body}
         repackageable={diagnosis?.repackageable ?? false}
+        canConvertHere={Boolean(diagnosis?.repackageable) && !tooLarge && Boolean(onRepackage)}
+        tooLarge={tooLarge}
+        converting={converting}
+        progress={progress}
+        onRepackage={onRepackage}
         onChooseAnother={onChooseAnother}
       />
     </Modal>
@@ -65,11 +83,21 @@ function CantShareBody({
   title,
   body,
   repackageable,
+  canConvertHere,
+  tooLarge,
+  converting,
+  progress,
+  onRepackage,
   onChooseAnother,
 }: {
   isFile: boolean;
   title: string;
   body: string;
+  canConvertHere: boolean;
+  tooLarge: boolean;
+  converting: boolean;
+  progress: number;
+  onRepackage?: () => void;
   /** The streams inside are fine and only the wrapper is wrong, so the
    *  conversion is a repackage: seconds, not an afternoon. */
   repackageable: boolean;
@@ -113,9 +141,31 @@ function CantShareBody({
       </div>
 
       <div className="flex w-full flex-col gap-3">
+        {/* The film can be fixed here and now: the streams inside are
+            already ones browsers play, so this copies them into an MP4
+            without re-encoding anything. */}
+        {canConvertHere ? (
+          <ModalButton onClick={onRepackage} disabled={converting}>
+            {converting
+              ? `Repackaging… ${Math.round(progress * 100)}%`
+              : "Repackage It Now"}
+          </ModalButton>
+        ) : null}
+
+        {tooLarge ? (
+          <p className="text-sm text-secondary">
+            This film is too big to repackage in the browser — that has a
+            hard memory limit of about 1.4&nbsp;GB. VLC has no such limit
+            and does the same job in a minute.
+          </p>
+        ) : null}
+
         {isFile && !showSteps ? (
-          <ModalButton onClick={() => setShowSteps(true)}>
-            How to Convert It
+          <ModalButton
+            variant={canConvertHere ? "ghost" : "primary"}
+            onClick={() => setShowSteps(true)}
+          >
+            {canConvertHere ? "Or Convert It Yourself" : "How to Convert It"}
           </ModalButton>
         ) : null}
         <ModalButton

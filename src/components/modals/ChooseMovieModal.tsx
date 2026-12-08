@@ -31,8 +31,9 @@ export function ChooseMovieModal({
   onPicked: (movie: ChosenMovie) => void;
   onCleared: () => void;
   onUseMovie: () => void;
-  /** Hand off to 3.3 with what is actually wrong with the file. */
-  onUnplayable: (diagnosis: Diagnosis) => void;
+  /** Hand off to 3.3 with what is actually wrong, and the file
+   *  itself, so it can be repackaged without asking for it again. */
+  onUnplayable: (diagnosis: Diagnosis, file: File) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -66,7 +67,7 @@ export function ChooseMovieModal({
             } as const);
 
       recordProbe(diagnosis, file.size);
-      onUnplayable(diagnosis);
+      onUnplayable(diagnosis, file);
     } finally {
       setReading(false);
     }
