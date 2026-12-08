@@ -89,8 +89,18 @@ export type RepackageProgress = {
 
 let loading: Promise<FFmpeg> | undefined;
 
-/** Loaded once and kept: the core is 31 MB and there is no reason to
- *  fetch it twice in a session. */
+/** Loaded fresh for each conversion, and thrown away afterwards.
+ *
+ *  Keeping the instance alive looked like an easy saving — the core is
+ *  31 MB and refetching it seemed wasteful. It is not a saving: the
+ *  whole converted film sits in that worker's WebAssembly heap, and
+ *  `deleteFile` does not give the memory back, because an Emscripten
+ *  heap never shrinks. So the film was still held, in full, at the
+ *  moment the host pressed Start and the browser needed room to decode
+ *  and encode it — and the tab died.
+ *
+ *  Terminating the worker is the only thing that really releases it.
+ *  The 31 MB comes from the browser's cache on the next run. */
 async function core(): Promise<FFmpeg> {
   loading ??= (async () => {
     const { FFmpeg } = await library();
@@ -193,7 +203,14 @@ export async function repackageToMp4(
     if (mounted) {
       await ffmpeg.unmount(mountPoint).catch(() => {});
     }
-    // Free the output; the File above holds its own copy.
-    await ffmpeg.deleteFile(output).catch(() => {});
+
+    // Hand the whole worker back, heap and all. Nothing smaller frees
+    // the film, and it has to be gone before the host starts sharing.
+    loading = undefined;
+    try {
+      ffmpeg.terminate();
+    } catch {
+      // Already gone.
+    }
   }
 }
