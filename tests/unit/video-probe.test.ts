@@ -2,9 +2,28 @@ import { describe, expect, it } from "vitest";
 import {
   codecsFromHeader,
   containerFromBytes,
-  diagnose,
+  diagnose as diagnoseWith,
   labelFor,
+  type Support,
 } from "@/lib/video-probe";
+
+/** A browser that decodes the usual web codecs and nothing exotic —
+ *  what a desktop Chrome without hardware HEVC looks like. */
+const typical: Support = (codec) =>
+  ["h264", "vp8", "vp9", "av1", "aac", "mp3", "opus", "vorbis", "flac"].includes(
+    codec,
+  );
+
+/** A phone whose chip decodes HEVC, which most modern ones do. */
+const withHevc: Support = (codec) => codec === "hevc" || typical(codec);
+
+function diagnose(
+  container: Parameters<typeof diagnoseWith>[0],
+  codecs: Parameters<typeof diagnoseWith>[1],
+  supports: Support = typical,
+) {
+  return diagnoseWith(container, codecs, supports);
+}
 
 /** Builds a header with the given magic bytes, then some ASCII payload
  *  to stand in for the track descriptions the real files carry. */
@@ -124,12 +143,32 @@ describe("diagnose", () => {
     expect(result.message).toContain("repackaging");
   });
 
-  it("does not call an HEVC file repackageable, whatever the container", () => {
+  it("refuses HEVC where the device cannot decode it", () => {
     for (const container of ["mp4", "matroska"] as const) {
       const result = diagnose(container, { video: "hevc", audio: "aac" });
       expect(result.verdict).toBe("video-codec");
       expect(result.repackageable).toBe(false);
     }
+  });
+
+  it("accepts HEVC where the device can decode it", () => {
+    // A phone with a hardware HEVC decoder plays this perfectly, and
+    // the app used to turn it away with a confident explanation of a
+    // limitation that was not there.
+    const result = diagnose("mp4", { video: "hevc", audio: "aac" }, withHevc);
+    expect(result.verdict).toBe("ok");
+  });
+
+  it("repackages an HEVC MKV where the device can decode HEVC", () => {
+    // Only the wrapper is in the way, so copying the streams into an
+    // MP4 is enough — no re-encoding.
+    const result = diagnose(
+      "matroska",
+      { video: "hevc", audio: "aac" },
+      withHevc,
+    );
+    expect(result.verdict).toBe("container");
+    expect(result.repackageable).toBe(true);
   });
 
   it("catches the silent film: good picture, undecodable sound", () => {
@@ -147,6 +186,11 @@ describe("diagnose", () => {
   it("reports the video problem first when both are wrong", () => {
     const result = diagnose("matroska", { video: "hevc", audio: "ac3" });
     expect(result.verdict).toBe("video-codec");
+  });
+
+  it("still catches bad audio on a device that handles the picture", () => {
+    const result = diagnose("mp4", { video: "hevc", audio: "ac3" }, withHevc);
+    expect(result.verdict).toBe("audio-codec");
   });
 
   it("still refuses an unreadable container when it found no codecs", () => {

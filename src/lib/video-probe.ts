@@ -48,13 +48,82 @@ export type Diagnosis = {
  *  MKV outright. */
 const PLAYABLE_CONTAINERS = new Set<Container>(["mp4", "ogg"]);
 
-/** Video codecs a browser can be expected to decode. */
-const PLAYABLE_VIDEO = new Set(["h264", "vp8", "vp9", "av1"]);
+/** What to ask the browser about each codec. Several strings where a
+ *  codec is spelled more than one way and a browser may know only one. */
+const TEST_TYPES: Record<string, string[]> = {
+  h264: ['video/mp4; codecs="avc1.42E01E"'],
+  hevc: [
+    'video/mp4; codecs="hvc1.1.6.L93.B0"',
+    'video/mp4; codecs="hev1.1.6.L93.B0"',
+  ],
+  av1: ['video/mp4; codecs="av01.0.05M.08"'],
+  vp9: ['video/webm; codecs="vp9"', 'video/mp4; codecs="vp09.00.10.08"'],
+  vp8: ['video/webm; codecs="vp8"'],
+  mpeg4: ['video/mp4; codecs="mp4v.20.8"'],
+  aac: ['video/mp4; codecs="mp4a.40.2"'],
+  mp3: ["audio/mpeg"],
+  opus: ['audio/ogg; codecs="opus"', 'video/webm; codecs="opus"'],
+  vorbis: ['video/webm; codecs="vorbis"'],
+  flac: ["audio/flac"],
+  alac: ['audio/mp4; codecs="alac"'],
+  ac3: ['audio/mp4; codecs="ac-3"'],
+  eac3: ['audio/mp4; codecs="ec-3"'],
+  // DTS and TrueHD have no agreed type string and no browser decoder.
+  dts: [],
+  truehd: [],
+};
 
-/** Audio codecs a browser can be expected to decode. AC3, E-AC3 and
- *  DTS are the ones that turn up in downloaded films and are decoded by
- *  no browser at all. */
-const PLAYABLE_AUDIO = new Set(["aac", "mp3", "opus", "vorbis", "flac"]);
+/** What this machine can decode, as the machine itself reports it.
+ *
+ *  These used to be two hardcoded lists, with HEVC on the "no" side.
+ *  That was wrong often enough to matter: Chrome on Android plays HEVC
+ *  wherever the phone has a hardware decoder, which most modern phones
+ *  do, and the app was turning those films away with a confident
+ *  explanation of a limitation that did not exist. What a browser can
+ *  decode depends on the browser, the operating system and the chip in
+ *  the device, so it is the only thing worth asking.
+ */
+export type Support = (codec: string) => boolean;
+
+/** The lists are kept only for where there is nobody to ask: on the
+ *  server, and for a codec with no type string. */
+const ASSUMED_PLAYABLE = new Set([
+  "h264",
+  "vp8",
+  "vp9",
+  "av1",
+  "aac",
+  "mp3",
+  "opus",
+  "vorbis",
+  "flac",
+]);
+
+let cache: Map<string, boolean> | undefined;
+
+export function browserSupport(): Support {
+  cache ??= new Map();
+
+  return (codec: string) => {
+    const known = cache?.get(codec);
+    if (known !== undefined) return known;
+
+    const types = TEST_TYPES[codec];
+    let answer: boolean;
+
+    if (typeof document === "undefined" || types === undefined) {
+      answer = ASSUMED_PLAYABLE.has(codec);
+    } else if (types.length === 0) {
+      answer = false;
+    } else {
+      const element = document.createElement("video");
+      answer = types.some((type) => element.canPlayType(type) !== "");
+    }
+
+    cache?.set(codec, answer);
+    return answer;
+  };
+}
 
 /** Reads the first bytes, which say what a file really is whatever it
  *  has been named. An .mp4 that is secretly an MKV is common enough to
@@ -197,9 +266,10 @@ const CONTAINER_LABELS: Record<Container, string> = {
 export function diagnose(
   container: Container,
   codecs: { video?: string; audio?: string },
+  supports: Support = browserSupport(),
 ): Diagnosis {
-  const videoOk = codecs.video ? PLAYABLE_VIDEO.has(codecs.video) : undefined;
-  const audioOk = codecs.audio ? PLAYABLE_AUDIO.has(codecs.audio) : undefined;
+  const videoOk = codecs.video ? supports(codecs.video) : undefined;
+  const audioOk = codecs.audio ? supports(codecs.audio) : undefined;
   const base = { container, videoCodec: codecs.video, audioCodec: codecs.audio };
 
   // A video codec nothing can decode is the end of the matter, whatever
@@ -209,7 +279,7 @@ export function diagnose(
       ...base,
       verdict: "video-codec",
       repackageable: false,
-      message: `This film's picture is ${labelFor(codecs.video)}, which browsers can't play. It has to be converted to H.264 — that re-encodes the whole film, so give it time.`,
+      message: `This film's picture is ${labelFor(codecs.video)}, which this device can't decode. Converting it to H.264 fixes it, though that re-encodes the whole film, so give it time. A newer phone or laptop may play it as it is.`,
     };
   }
 
@@ -230,7 +300,7 @@ export function diagnose(
         ...base,
         verdict: "audio-codec",
         repackageable: false,
-        message: `This is an ${CONTAINER_LABELS[container]} file and its sound is ${labelFor(codecs.audio)}, which browsers can't play. Converting it to MP4 with AAC audio fixes both.`,
+        message: `This is an ${CONTAINER_LABELS[container]} file and its sound is ${labelFor(codecs.audio)}, which this device can't decode. Converting it to MP4 with AAC audio fixes both.`,
       };
     }
 
@@ -249,7 +319,7 @@ export function diagnose(
       ...base,
       verdict: "audio-codec",
       repackageable: false,
-      message: `The picture is fine, but this film's sound is ${labelFor(codecs.audio)}, which browsers can't play — everyone would watch it in silence. Converting just the audio to AAC is quick.`,
+      message: `The picture is fine, but this film's sound is ${labelFor(codecs.audio)}, which this device can't decode — everyone would watch it in silence. Converting just the audio to AAC is quick.`,
     };
   }
 
