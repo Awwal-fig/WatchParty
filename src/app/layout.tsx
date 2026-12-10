@@ -1,3 +1,4 @@
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Alfa_Slab_One, Bricolage_Grotesque, Figtree } from "next/font/google";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
@@ -63,6 +64,11 @@ export default function RootLayout({
       <body className="bg-bg text-text antialiased">
         <SessionBootstrap />
         {children}
+        {/* Page views, referrers, countries and devices, counted by
+         *  Vercel. It sets no cookie and keeps nothing that identifies
+         *  a person, which matters here: the whole promise of the app
+         *  is that your film and your room stay yours. */}
+        <Analytics />
       </body>
     </html>
   );
