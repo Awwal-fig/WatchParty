@@ -52,6 +52,7 @@ export function DesktopPlayer({
   roomCode,
   chatLines,
   problem,
+  picture = true,
   wrapped = false,
   viewer,
   hostFilm,
@@ -88,6 +89,10 @@ export function DesktopPlayer({
   /** Screens 4.4, 4.5, 4.6 and 6.6. */
   problem?: Problem;
   /** 6.4: the movie has reached the end. */
+  /** Build the <video> for the incoming film here. False when another
+   *  layout is the one actually on screen: three hidden players fed by
+   *  one stream is what left iPhones with sound and no picture. */
+  picture?: boolean;
   wrapped?: boolean;
   /** The host's stream, as this browser receives it (§7.3). */
   viewer?: ViewerStream;
@@ -181,7 +186,7 @@ export function DesktopPlayer({
       {/* The host plays their own file here; everyone else sees the
           stream. Hidden until there is something to show, so the still
           below stands in while we wait. */}
-      {hostFilm ? null : (
+      {hostFilm || !picture ? null : (
         <video
           ref={viewer?.attachVideo}
           playsInline

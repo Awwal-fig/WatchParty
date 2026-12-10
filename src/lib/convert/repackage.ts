@@ -87,6 +87,75 @@ export type RepackageProgress = {
   ratio: number;
 };
 
+/** Where the finished film is parked. A folder of our own inside the
+ *  origin's private filesystem, so clearing it cannot touch anything
+ *  the person put there themselves. */
+const SCRATCH_DIR = "converted";
+
+async function scratch() {
+  const root = await navigator.storage.getDirectory();
+  return root.getDirectoryHandle(SCRATCH_DIR, { create: true });
+}
+
+/** Throws away anything a previous conversion left behind.
+ *
+ *  The private filesystem outlives the tab, so without this every film
+ *  anyone ever converted would sit on their disk forever. */
+export async function clearConverted() {
+  try {
+    const root = await navigator.storage.getDirectory();
+    await root.removeEntry(SCRATCH_DIR, { recursive: true });
+  } catch {
+    // Nothing there, or no private filesystem. Either way, nothing to do.
+  }
+}
+
+/** Puts the finished bytes on disk and hands back a File that reads
+ *  from there.
+ *
+ *  This is the difference between a converted film and a chosen one,
+ *  and it is the whole reason the tab was dying. A File that came from
+ *  a file picker is a window onto something on the disk: holding it
+ *  costs nothing. A File built from bytes in memory — which is what a
+ *  conversion produces — is those bytes, still in memory, for as long
+ *  as anything can reach it. So at the moment the host pressed Start,
+ *  the browser was asked to find room to decode and encode a film it
+ *  was simultaneously holding a second, complete copy of. On a feature
+ *  film that is well over a gigabyte of pure overhead, and Chrome does
+ *  not degrade under it: it kills the tab.
+ *
+ *  Writing it out and reading it back makes a converted film cost
+ *  exactly what a chosen one costs. */
+async function parkOnDisk(
+  bytes: Uint8Array,
+  name: string,
+): Promise<File | undefined> {
+  if (typeof navigator.storage?.getDirectory !== "function") return undefined;
+
+  try {
+    const dir = await scratch();
+    const handle = await dir.getFileHandle(name, { create: true });
+    const writer = await handle.createWritable();
+
+    // Written in pieces so the write itself does not need a second
+    // copy of the whole film anywhere.
+    const CHUNK = 8 * 1024 * 1024;
+    for (let at = 0; at < bytes.length; at += CHUNK) {
+      const slice = bytes.subarray(at, Math.min(at + CHUNK, bytes.length));
+      await writer.write(slice as unknown as ArrayBufferView<ArrayBuffer>);
+    }
+    await writer.close();
+
+    // Read straight back: this File is a window onto the file just
+    // written, not a copy of it. It carries the name it was stored
+    // under, which is why the film's own name is used above.
+    return await handle.getFile();
+  } catch (cause) {
+    console.warn("[watchparty] couldn't park the converted film on disk", cause);
+    return undefined;
+  }
+}
+
 let loading: Promise<FFmpeg> | undefined;
 
 /** Loaded fresh for each conversion, and thrown away afterwards.
@@ -150,6 +219,15 @@ export async function repackageToMp4(
   const mountPoint = "/mnt";
   const output = "repackaged.mp4";
   let mounted = false;
+  let finished = false;
+
+  // The name the film keeps afterwards. Slashes would be read as
+  // folders by the private filesystem, so they go.
+  const name =
+    file.name.replace(/\.[^.]+$/, "").replace(/[/\\]/g, "-") + ".mp4";
+
+  // Last conversion's film, if the tab never got around to it.
+  await clearConverted();
 
   try {
     signal?.throwIfAborted();
@@ -195,22 +273,42 @@ export async function repackageToMp4(
     const data = await ffmpeg.readFile(output);
     const bytes = typeof data === "string" ? new TextEncoder().encode(data) : data;
 
-    const name = file.name.replace(/\.[^.]+$/, "") + ".mp4";
+    // Let the worker go before anything else happens.
+    //
+    // Reading the film out left two complete copies alive at once: the
+    // worker's WebAssembly heap still holds one, and `deleteFile` does
+    // not give it back, because an Emscripten heap never shrinks.
+    // Dedicated workers run inside the page's own process, so those
+    // two copies are two copies in the same place — and the second one
+    // buys nothing, because the bytes are already in hand.
+    finished = true;
+    ffmpeg.off("progress", report);
+    if (mounted) await ffmpeg.unmount(mountPoint).catch(() => {});
+    retire(ffmpeg);
+
+    const parked = await parkOnDisk(bytes, name);
+    if (parked) return parked;
+
+    // No private filesystem. Keeping it in memory is what the tab may
+    // not survive on a long film, but refusing outright would be worse
+    // on a short one, and this is the only browser left that would.
     return new File([bytes as BlobPart], name, { type: "video/mp4" });
   } finally {
-    ffmpeg.off("progress", report);
-
-    if (mounted) {
-      await ffmpeg.unmount(mountPoint).catch(() => {});
+    if (!finished) {
+      ffmpeg.off("progress", report);
+      if (mounted) await ffmpeg.unmount(mountPoint).catch(() => {});
+      retire(ffmpeg);
     }
+  }
+}
 
-    // Hand the whole worker back, heap and all. Nothing smaller frees
-    // the film, and it has to be gone before the host starts sharing.
-    loading = undefined;
-    try {
-      ffmpeg.terminate();
-    } catch {
-      // Already gone.
-    }
+/** Hands the whole worker back, heap and all. Nothing smaller frees
+ *  the film, and it has to be gone before the host starts sharing. */
+function retire(ffmpeg: FFmpeg) {
+  loading = undefined;
+  try {
+    ffmpeg.terminate();
+  } catch {
+    // Already gone.
   }
 }

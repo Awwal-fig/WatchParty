@@ -11,6 +11,8 @@ import { LockedNotice } from "./LockedNotice";
 import { MobileRoomTopBar } from "./MobileRoomTopBar";
 import { MobileVideoControls } from "./MobileVideoControls";
 import { SeekBar } from "./SeekBar";
+import type { Layout } from "./useLayout";
+import { WrapOverlay } from "./WrapOverlay";
 import { formatClock } from "@/lib/movie";
 import type { usePlayback } from "./usePlayback";
 import type { ViewerStream } from "./useViewerStream";
@@ -21,13 +23,21 @@ function Picture({
   poster,
   thumbnail,
   viewer,
+  live,
 }: {
   poster: StaticImageData;
   thumbnail?: string;
   viewer?: ViewerStream;
+  /** Build the <video> here. Portrait and landscape are both in the
+   *  DOM at all times — only one is displayed — and each used to make
+   *  its own element and attach the same incoming track to it. An
+   *  iPhone plays one video at a time and picks for itself, so turning
+   *  the phone left the sound playing and the screen black. */
+  live: boolean;
 }) {
   return (
     <>
+      {live ? (
       <video
         ref={viewer?.attachVideo}
         playsInline
@@ -39,6 +49,7 @@ function Picture({
             : "pointer-events-none absolute inset-0 h-full w-full opacity-0"
         }
       />
+      ) : null}
       {viewer?.receiving ? null : thumbnail ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={thumbnail} alt="" className="h-full w-full object-cover" />
@@ -68,6 +79,13 @@ export function MobilePlayer({
   reactions,
   onReact,
   viewer,
+  layout,
+  isHost,
+  wrapped = false,
+  onWatchAnother,
+  onStayAndChat,
+  onEndRoom,
+  onLeave,
 }: {
   poster: StaticImageData;
   thumbnail?: string;
@@ -88,6 +106,16 @@ export function MobilePlayer({
   onReact: (emoji: string) => void;
   /** The host's stream, as this phone receives it (§7.3). */
   viewer?: ViewerStream;
+  /** Which layout is really on screen, so only that one builds the
+   *  <video> for the film. */
+  layout: Layout;
+  isHost: boolean;
+  /** The film has reached its end — screen 6.4. */
+  wrapped?: boolean;
+  onWatchAnother: () => void;
+  onStayAndChat: () => void;
+  onEndRoom: () => void;
+  onLeave: () => void;
 }) {
   const { messages } = useFloatingChat(seedMessages);
   // The last few lines, kept on screen while the chat is open.
@@ -138,7 +166,12 @@ export function MobilePlayer({
           ref={stageRef}
           className="relative aspect-video w-full shrink-0 overflow-hidden bg-black"
         >
-          <Picture poster={poster} thumbnail={thumbnail} viewer={viewer} />
+          <Picture
+            poster={poster}
+            thumbnail={thumbnail}
+            viewer={viewer}
+            live={layout === "portrait"}
+          />
 
           {turnHint ? (
             <div className="pointer-events-none absolute inset-x-0 bottom-14 z-20 flex justify-center px-4">
@@ -195,7 +228,12 @@ export function MobilePlayer({
 
       {/* Landscape: full-bleed with floating chat (M4.2L) */}
       <div className="relative hidden h-viewport w-full overflow-hidden bg-black phone-landscape:block">
-        <Picture poster={poster} thumbnail={thumbnail} viewer={viewer} />
+        <Picture
+          poster={poster}
+          thumbnail={thumbnail}
+          viewer={viewer}
+          live={layout === "landscape"}
+        />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
 
@@ -288,6 +326,22 @@ export function MobilePlayer({
           </button>
         </div>
       </div>
+
+      {/* The end of the film, for the phone too. It was only ever drawn
+          on the desktop player, so a viewer on a phone sat looking at a
+          frozen last frame with no idea the evening had finished. */}
+      {wrapped ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-5">
+          <WrapOverlay
+            movieTitle={movieTitle}
+            isHost={isHost}
+            onWatchAnother={onWatchAnother}
+            onEndRoom={onEndRoom}
+            onStayAndChat={onStayAndChat}
+            onLeave={onLeave}
+          />
+        </div>
+      ) : null}
     </>
   );
 }

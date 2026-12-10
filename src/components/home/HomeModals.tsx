@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { CantJoinModal, type CantJoinReason } from "@/components/modals/CantJoinModal";
 import { CantShareModal, type CantShareReason } from "@/components/modals/CantShareModal";
 import { ChooseMovieModal } from "@/components/modals/ChooseMovieModal";
@@ -15,6 +15,7 @@ import { RoomCodeModal } from "@/components/modals/RoomCodeModal";
 import { browserCanCapture, useCanHost } from "@/lib/device";
 import { keepChosenFile, saveSetup } from "@/lib/handoff";
 import {
+  clearConverted,
   repackageToMp4,
   TooLargeToRepackageError,
 } from "@/lib/convert/repackage";
@@ -191,6 +192,14 @@ export function HomeModals({
   const [shareProblem, setShareProblem] = useState<CantShareReason>({
     kind: "browser",
   });
+
+  // A converted film is written to disk so that holding onto it costs
+  // the browser nothing. Being back on the home screen means no film is
+  // in play, so whatever a previous evening left behind can go — a
+  // feature film is not something to leave on someone's disk.
+  useEffect(() => {
+    void clearConverted();
+  }, []);
 
   const repackage = useCallback(async () => {
     if (!rejected) return;

@@ -17,6 +17,14 @@ export type RoomSignals = {
   /** A playback update arrived — proof the film is already running, for
    *  anyone who joined after the countdown had been and gone. */
   onLive?: () => void;
+  /** The host's film has reached its end.
+   *
+   *  Viewers cannot work this out for themselves: what they receive is
+   *  a live stream, which has no duration and no end, so the check the
+   *  host runs against the clock can never fire for them. Without this
+   *  the host saw "That's a wrap" and everyone else sat watching a
+   *  frozen last frame. */
+  onFilmEnded?: () => void;
   /** Host only: a viewer has asked to play, pause or seek, and the
    *  server has already checked they are allowed to. */
   onControlRequest?: (
@@ -57,7 +65,8 @@ export function useRoomSignals(room: Room | null, handlers: RoomSignals) {
           latest.current.onCountdown?.(message.startsAt);
           break;
         case "playback.state":
-          if (message.status !== "ended") latest.current.onLive?.();
+          if (message.status === "ended") latest.current.onFilmEnded?.();
+          else latest.current.onLive?.();
           break;
         case "control.request":
           latest.current.onControlRequest?.(

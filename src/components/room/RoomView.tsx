@@ -34,6 +34,7 @@ import { useRoomChat } from "./useRoomChat";
 import { useRoomDetails, type RoomDetails } from "./useRoomDetails";
 import { SYNC_DELAY_SEC, useDelayedMirror } from "./useDelayedMirror";
 import { useRoomSignals } from "./useRoomSignals";
+import { type Layout, useLayout } from "./useLayout";
 import { useHostTools } from "./useHostTools";
 import { useReactions } from "./FloatingReactions";
 
@@ -262,6 +263,9 @@ export function RoomView({ code }: { code: string }) {
     onLive: () => {
       setStage((current) => (current === "lobby" ? "playing" : current));
     },
+    // The host's film has run out. They work this out from their own
+    // clock; everyone else only ever finds out here.
+    onFilmEnded: () => setStage("wrap"),
     // A viewer pressed pause. The server has already checked they are
     // allowed to, and relays it here — but nothing was applying it, so
     // viewer controls did nothing at all.
@@ -343,6 +347,7 @@ export function RoomView({ code }: { code: string }) {
   const stayAndChat = useCallback(() => setStage("playing"), []);
   const clearProblem = useCallback(() => setDismissed(true), []);
   const wrap = useCallback(() => setStage("wrap"), []);
+  const layout = useLayout();
   const played = useCallback(() => setStage("playing"), []);
   const markReady = useCallback(() => {
     // Optimistic: the tick appears at once, and the server mirrors it
@@ -356,6 +361,7 @@ export function RoomView({ code }: { code: string }) {
   }, [code]);
 
   const shared = {
+    layout,
     room,
     people,
     youId,
@@ -491,6 +497,9 @@ export function RoomView({ code }: { code: string }) {
 }
 
 type RoomProps = {
+  /** Which layout is really on screen, so only that one builds a
+   *  <video> for the incoming film. */
+  layout: Layout;
   room: RoomDetails;
   people: Person[];
   youId?: string;
@@ -531,6 +540,7 @@ type RoomProps = {
 
 /** 3.4 Lobby (host) — Figma 39:90 — and 4.1 Countdown — Figma 39:200. */
 function DesktopRoom({
+  layout,
   room,
   people,
   youId,
@@ -573,6 +583,7 @@ function DesktopRoom({
         )}
       >
         <DesktopPlayer
+          picture={layout === "desktop"}
           poster={movieFrame}
           thumbnail={thumbnail}
           roomName={room.name}
@@ -671,6 +682,7 @@ function DesktopRoom({
 
 /** M3.4 Lobby — Figma 48:941 — and M4.1 Countdown — Figma 48:1007. */
 function MobileRoom({
+  layout,
   room,
   people,
   youId,
@@ -690,11 +702,16 @@ function MobileRoom({
   onStart,
   onDone,
   onReady,
+  onWatchAnother,
+  onStayAndChat,
+  onEndRoom,
+  onLeave,
 }: RoomProps) {
   if (stage === "playing" || stage === "wrap") {
     return (
       <main className="bg-bg md:hidden phone-landscape:block">
         <MobilePlayer
+          layout={layout}
           poster={movieFrame}
           thumbnail={thumbnail}
           roomName={room.name}
@@ -710,6 +727,12 @@ function MobileRoom({
           reactions={reactions}
           onReact={onReact}
           viewer={viewer}
+          isHost={isHost}
+          wrapped={stage === "wrap"}
+          onWatchAnother={onWatchAnother}
+          onStayAndChat={onStayAndChat}
+          onEndRoom={onEndRoom}
+          onLeave={onLeave}
         />
       </main>
     );
