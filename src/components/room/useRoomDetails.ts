@@ -18,8 +18,15 @@ export type RoomDetails = {
   movieDurationSec?: number;
   quality?: "data_saver" | "standard" | "hd";
   /** Who the caller is in this room, as the server sees it. Known well
-   *  before LiveKit finishes connecting. */
+   *  before LiveKit finishes connecting. `null` — not undefined — is the
+   *  server saying you are not in this room: the difference is what lets
+   *  a shared link ask someone for their name instead of dropping them
+   *  into a lobby that can never move on. */
   you?: { participantId: string; isHost: boolean; removed: boolean } | null;
+  /** The server has answered. Nothing above is known until it has. */
+  loaded?: boolean;
+  /** The code matches no room that is still open. */
+  missing?: boolean;
 };
 
 /** Shown for the moment between opening the page and the first reply.
@@ -57,9 +64,15 @@ export function useRoomDetails(code: string, refreshKey?: unknown): RoomDetails 
         const response = await fetch(`/api/rooms/${code}`);
         const body = (await response.json()) as Preview | { ok: false };
 
-        if (cancelled || !("exists" in body) || !body.exists) return;
+        if (cancelled) return;
+
+        if (!("exists" in body) || !body.exists) {
+          setDetails({ ...PENDING_ROOM, loaded: true, missing: true });
+          return;
+        }
 
         setDetails({
+          loaded: true,
           name: body.name?.trim() || "Room",
           host: body.hostName?.trim() || "the host",
           type: "Private room",
@@ -71,7 +84,10 @@ export function useRoomDetails(code: string, refreshKey?: unknown): RoomDetails 
           you: body.you ?? null,
         });
       } catch {
-        // Keep the placeholder; the room still works.
+        // Couldn't ask. Say the answer is in so the page stops waiting,
+        // but claim nothing about the room or who you are in it: the
+        // room is let through rather than barred on a flaky network.
+        if (!cancelled) setDetails({ ...PENDING_ROOM, loaded: true });
       }
     })();
 

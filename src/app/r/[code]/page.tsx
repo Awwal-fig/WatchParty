@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { RoomView } from "@/components/room/RoomView";
+import { RoomEntry } from "@/components/room/RoomEntry";
 
 /** /r/[code] — the room. Join, name, lobby, player and every room state are
  *  views of this one route (build spec §9). Lobby and countdown are built;
@@ -18,5 +18,5 @@ export default function RoomPage({
 
 async function Room({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  return <RoomView code={code} />;
+  return <RoomEntry code={code} />;
 }
