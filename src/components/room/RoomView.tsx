@@ -147,7 +147,17 @@ export function RoomView({ code }: { code: string }) {
     id: person.id,
     name: person.name,
     initials: initialsFor(person.name),
-    status: person.isHost ? "host" : person.ready ? "ready" : "joining",
+    // Being in the room is the only thing a browser can know about
+    // someone else — LiveKit tells you what they publish, never what
+    // they have subscribed to. Once the film is running that is
+    // enough: they are connected to a room that is playing.
+    status: person.isHost
+      ? "host"
+      : stage === "lobby" || stage === "countdown"
+        ? person.ready
+          ? "ready"
+          : "joining"
+        : "watching",
   }));
   const you = live.people.find((person) => person.isLocal);
   const youId = you?.id;

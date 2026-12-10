@@ -19,7 +19,12 @@ const MODES: { value: ControlMode; label: string }[] = [
 
 function statusLine(person: Person, canControl: boolean) {
   if (person.status === "host") return "Host · Sharing";
-  const base = person.status === "joining" ? "Loading…" : "Watching";
+  const base =
+    person.status === "watching"
+      ? "Watching"
+      : person.status === "ready"
+        ? "Ready"
+        : "Loading…";
   return canControl ? base : `${base} · Controls off`;
 }
 

@@ -2,7 +2,11 @@
  *  room "Friday Night Movie", movie "Lagos Nights", host Awwal,
  *  viewers Tolu, Kemi and Fareedah, room code 154-772. */
 
-export type PersonStatus = "host" | "ready" | "joining";
+/** "ready" and "joining" belong to the lobby, where the question is who
+ *  has said they are set. Once the film is running that question is
+ *  over: someone connected to the room is "watching", whether or not
+ *  they ever pressed the button. */
+export type PersonStatus = "host" | "ready" | "joining" | "watching";
 
 export type Person = {
   id: string;

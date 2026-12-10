@@ -9,6 +9,7 @@ const STATUS: Record<
   host: { label: "Host", className: "bg-[#f79009] text-[#181c27]" },
   ready: { label: "Ready ✓", className: "bg-[#d1fadf] text-[#05603a]" },
   joining: { label: "Joining…", className: "bg-white/20 text-white" },
+  watching: { label: "Watching", className: "bg-[#d1fadf] text-[#05603a]" },
 };
 
 /** A row in the lobby's people list (Figma 39:116 desktop, 48:966 mobile). */
