@@ -4,8 +4,10 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import posterWall from "@/../public/home/now-showing-pill.png";
+import { AlreadyOpenModal } from "@/components/modals/AlreadyOpenModal";
 import { CantJoinModal, type CantJoinReason } from "@/components/modals/CantJoinModal";
 import { EnterNameModal } from "@/components/modals/EnterNameModal";
+import { useOneTab } from "@/lib/livekit/useOneTab";
 import { RoomView } from "./RoomView";
 import { useRoomDetails } from "./useRoomDetails";
 
@@ -25,6 +27,11 @@ export function RoomEntry({ code }: { code: string }) {
   const [joined, setJoined] = useState(0);
   const room = useRoomDetails(code, joined);
   const [refused, setRefused] = useState<CantJoinReason>();
+  // A member may still not get the room: only one tab of this browser
+  // can hold it, because both would arrive as the same participant and
+  // the second would disconnect the first.
+  const member = Boolean(room.loaded) && !room.missing && room.you !== null;
+  const { claim, yielded, takeOver } = useOneTab(code, member);
 
   // Still asking. Anything drawn now would be a guess at whose room this
   // is, so the page stays blank for the moment it takes.
@@ -32,7 +39,22 @@ export function RoomEntry({ code }: { code: string }) {
 
   // Let through: a member, or an answer we never got (see useRoomDetails
   // — a network blip must not lock someone out of their own room).
-  if (!room.missing && room.you !== null) return <RoomView code={code} />;
+  if (member) {
+    if (claim === "held") return <RoomView code={code} />;
+
+    return (
+      <Waiting>
+        <AlreadyOpenModal
+          open
+          onOpenChange={() => router.push("/")}
+          handedOver={yielded}
+          busy={claim === "pending"}
+          onWatchHere={() => void takeOver()}
+          onBackHome={() => router.push("/")}
+        />
+      </Waiting>
+    );
+  }
 
   const reason: CantJoinReason | undefined = refused ?? (room.missing ? "gone" : undefined);
 
