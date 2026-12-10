@@ -65,9 +65,26 @@ export async function enterCinema(
   }
 
   if (!isFullscreen()) {
-    // iPhone: only a <video> may go full screen, and only through this.
     const player = video as WebkitVideo | null | undefined;
-    if (player?.webkitEnterFullscreen && player.webkitSupportsFullscreen !== false) {
+
+    // Some browsers refuse a container but allow the <video> itself.
+    if (player?.requestFullscreen) {
+      try {
+        await player.requestFullscreen();
+      } catch {
+        // Fall through to the iOS route.
+      }
+    }
+
+    // iPhone: only a <video> may go full screen, and only through this.
+    //
+    // `webkitSupportsFullscreen` used to gate this call. It should not:
+    // it reports false until the element has metadata, and a <video>
+    // fed by a live stream can sit at false even while it is plainly
+    // playing. Reading it turned "iOS has not decided yet" into "this
+    // phone cannot do it", and the button did nothing. Trying and
+    // catching costs nothing and is honest about the answer.
+    if (!isFullscreen() && player?.webkitEnterFullscreen) {
       try {
         player.webkitEnterFullscreen();
         // iOS turns the film to landscape itself and has no API to ask.
@@ -77,7 +94,7 @@ export async function enterCinema(
       }
     }
 
-    return "turn-your-phone";
+    if (!isFullscreen()) return "turn-your-phone";
   }
 
   const orientation = screen.orientation as LockableOrientation | undefined;

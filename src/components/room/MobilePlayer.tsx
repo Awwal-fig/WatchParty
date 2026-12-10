@@ -130,7 +130,7 @@ export function MobilePlayer({
   // the <video> itself, because that is all iOS will allow.
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [turnHint, setTurnHint] = useState(false);
-  const [chatOpen, setChatOpen] = useState(true);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const toggleCinema = useCallback(async () => {
     if (isFullscreen()) {
@@ -151,35 +151,80 @@ export function MobilePlayer({
   const { floating, bundle } = reactions;
   const react = onReact;
 
+  const landscape = layout === "landscape";
+
   return (
     <>
-      {/* Portrait */}
-      <div className="flex min-h-viewport flex-col phone-landscape:hidden">
-        <div className="pt-[max(env(safe-area-inset-top),8px)]">
+      {/* One tree, not two.
+       *
+       *  Portrait and landscape used to be separate blocks, each with
+       *  its own stage and its own <video>, one of them hidden. That
+       *  cost us three separate faults. The full-screen button reached
+       *  for the portrait stage through a ref, so in landscape it found
+       *  an element that was display:none and a <video> that no longer
+       *  existed, and did nothing at all. Going full screen first and
+       *  then turning the phone threw away the very element iOS had
+       *  taken full screen, so it collapsed. And nothing could survive
+       *  a rotation, because rotating swapped which block was real.
+       *
+       *  So there is one stage now. Turning the phone changes what it
+       *  is styled like and what sits over it — never whether it, or
+       *  the film inside it, exists. */}
+      <div
+        className={
+          landscape
+            ? "relative h-viewport w-full overflow-hidden bg-black"
+            : "flex min-h-viewport flex-col"
+        }
+      >
+        <div
+          className={
+            landscape
+              ? "absolute inset-x-0 top-0 z-20 pt-[max(env(safe-area-inset-top),6px)]"
+              : "pt-[max(env(safe-area-inset-top),8px)]"
+          }
+        >
           <MobileRoomTopBar
-            title={roomName}
-            subtitle={`${watching} watching · Private`}
+            title={landscape ? movieTitle : roomName}
+            subtitle={
+              landscape
+                ? `${roomName} · ${watching} watching`
+                : `${watching} watching · Private`
+            }
           />
         </div>
 
         <div
           ref={stageRef}
-          className="relative aspect-video w-full shrink-0 overflow-hidden bg-black"
+          className={
+            landscape
+              ? "absolute inset-0"
+              : "relative aspect-video w-full shrink-0 overflow-hidden bg-black"
+          }
         >
           <Picture
             poster={poster}
             thumbnail={thumbnail}
             viewer={viewer}
-            live={layout === "portrait"}
+            live={layout !== "desktop"}
           />
 
+          {landscape ? (
+            <>
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
+            </>
+          ) : null}
+
           {turnHint ? (
-            <div className="pointer-events-none absolute inset-x-0 bottom-14 z-20 flex justify-center px-4">
+            <div className="pointer-events-none absolute inset-x-0 bottom-14 z-30 flex justify-center px-4">
               <span className="rounded-full bg-[rgba(11,11,18,0.9)] px-4 py-2 text-sm font-semibold text-white">
-                Turn your phone sideways for full screen
+                Your browser won&apos;t go full screen here — turn your phone
+                sideways instead
               </span>
             </div>
           ) : null}
+
           {viewer?.needsSoundTap ? (
             <button
               type="button"
@@ -194,137 +239,131 @@ export function MobilePlayer({
 
           <FloatingReactions floating={floating} bundle={bundle} />
 
-          <MobileVideoControls
-            playing={playback.playing}
-            time={playback.time}
-            duration={playback.duration}
-            quality={quality}
-            canControl={canControl}
-            onToggle={playback.toggle}
-            onNudge={playback.nudge}
-            onSeek={playback.seek}
-            muted={viewer?.muted}
-            onMute={() => viewer?.setMuted(!viewer.muted)}
-            onFullscreen={() => void toggleCinema()}
-          />
+          {landscape ? (
+            <>
+              {/* A phone turned sideways is about 390px tall, and the
+                  chat was opening into the middle of it by default —
+                  the film arrived already buried under a composer and a
+                  row of emoji. It starts closed now and is narrower
+                  when opened, because over a film the picture is the
+                  point and the chat is the guest. */}
+              {chatOpen ? (
+                <div className="absolute bottom-14 left-3 z-20 flex max-w-[min(56%,320px)] flex-col items-start gap-1.5">
+                  {recent.length > 0 ? (
+                    <ul className="flex max-h-[30vh] list-none flex-col gap-1 overflow-y-auto">
+                      {recent.map((line) => (
+                        <li
+                          key={line.id}
+                          className="rounded-2xl bg-[rgba(11,11,18,0.6)] px-3 py-1 text-[13px] backdrop-blur-[5px]"
+                        >
+                          <span className="font-bold text-[color:var(--color-rose-light)]">
+                            {line.name}
+                          </span>{" "}
+                          <span className="text-text">{line.body}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {canControl ? null : <LockedNotice hostName={hostName} />}
+                  <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
+                </div>
+              ) : (
+                <div className="pointer-events-none absolute bottom-14 left-3 z-20 flex flex-col items-start gap-2">
+                  <FloatingMessages messages={messages} />
+                </div>
+              )}
+
+              <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3">
+                <button
+                  type="button"
+                  aria-label={
+                    playback.playing ? "Pause for everyone" : "Play for everyone"
+                  }
+                  aria-disabled={!canControl || undefined}
+                  onClick={canControl ? playback.toggle : undefined}
+                  className={canControl ? "" : "opacity-40"}
+                >
+                  {playback.playing ? (
+                    <Image src="/ui/player-pause.svg" alt="" width={24} height={24} />
+                  ) : (
+                    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+                      <path d="M7 4.5v15l12-7.5-12-7.5Z" fill="white" />
+                    </svg>
+                  )}
+                </button>
+                <span className="text-xs font-medium text-white tabular-nums">
+                  {formatClock(playback.time)}
+                </span>
+                <SeekBar
+                  value={playback.time}
+                  max={playback.duration}
+                  disabled={!canControl}
+                  onSeek={playback.seek}
+                  className="flex-1"
+                />
+                <span className="text-xs font-medium text-white tabular-nums">
+                  {formatClock(playback.duration)}
+                </span>
+                <span className="rounded-md border border-white/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+                  {quality}
+                </span>
+                <button
+                  type="button"
+                  aria-label={chatOpen ? "Hide chat" : "Show chat"}
+                  aria-pressed={chatOpen}
+                  onClick={() => setChatOpen((open) => !open)}
+                  className={chatOpen ? "" : "opacity-50"}
+                >
+                  <Image src="/ui/player-chat.svg" alt="" width={20} height={20} />
+                </button>
+                {/* This used to call exitCinema and nothing else, so in
+                    landscape the button could only ever leave a full
+                    screen you had no way to enter. */}
+                <button
+                  type="button"
+                  aria-label="Full screen"
+                  onClick={() => void toggleCinema()}
+                >
+                  <Image src="/ui/player-full.svg" alt="" width={20} height={20} />
+                </button>
+              </div>
+            </>
+          ) : (
+            <MobileVideoControls
+              playing={playback.playing}
+              time={playback.time}
+              duration={playback.duration}
+              quality={quality}
+              canControl={canControl}
+              onToggle={playback.toggle}
+              onNudge={playback.nudge}
+              onSeek={playback.seek}
+              muted={viewer?.muted}
+              onMute={() => viewer?.setMuted(!viewer.muted)}
+              onFullscreen={() => void toggleCinema()}
+            />
+          )}
         </div>
 
-        <div className="shrink-0 border-b border-border px-4 py-3">
-          <p className="text-base font-bold text-text">{movieTitle}</p>
-          <p className="text-sm text-secondary">
-            Hosted by {hostName} · Streaming in {quality}
-          </p>
-        </div>
+        {landscape ? null : (
+          <>
+            <div className="shrink-0 border-b border-border px-4 py-3">
+              <p className="text-base font-bold text-text">{movieTitle}</p>
+              <p className="text-sm text-secondary">
+                Hosted by {hostName} · Streaming in {quality}
+              </p>
+            </div>
 
-        {canControl ? null : (
-          <div className="px-4 pt-3">
-            <LockedNotice hostName={hostName} />
-          </div>
-        )}
-
-        <ChatPanel entries={chat} />
-        <ChatComposer onSend={onSendChat} onReact={react} />
-      </div>
-
-      {/* Landscape: full-bleed with floating chat (M4.2L) */}
-      <div className="relative hidden h-viewport w-full overflow-hidden bg-black phone-landscape:block">
-        <Picture
-          poster={poster}
-          thumbnail={thumbnail}
-          viewer={viewer}
-          live={layout === "landscape"}
-        />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
-
-        <div className="absolute inset-x-0 top-0 pt-[max(env(safe-area-inset-top),6px)]">
-          <MobileRoomTopBar
-            title={movieTitle}
-            subtitle={`${roomName} · ${watching} watching`}
-          />
-        </div>
-
-        {/* With the chat open, the recent messages stay put. The
-            floating ones fade after six seconds by design, which is
-            right over a film and wrong when you have deliberately
-            opened the chat to read it. */}
-        {chatOpen ? (
-          <div className="absolute bottom-20 left-4 z-20 flex max-w-[min(70%,420px)] flex-col items-start gap-2">
-            {recent.length > 0 ? (
-              <ul className="flex max-h-[38vh] list-none flex-col gap-1.5 overflow-y-auto">
-                {recent.map((line) => (
-                  <li
-                    key={line.id}
-                    className="rounded-2xl bg-[rgba(11,11,18,0.6)] px-3 py-1.5 text-sm backdrop-blur-[5px]"
-                  >
-                    <span className="font-bold text-[color:var(--color-rose-light)]">
-                      {line.name}
-                    </span>{" "}
-                    <span className="text-text">{line.body}</span>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            {canControl ? null : <LockedNotice hostName={hostName} />}
-            <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
-          </div>
-        ) : (
-          <div className="pointer-events-none absolute bottom-20 left-4 z-20 flex flex-col items-start gap-2">
-            <FloatingMessages messages={messages} />
-          </div>
-        )}
-
-        <FloatingReactions floating={floating} bundle={bundle} />
-
-        <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3">
-          <button
-            type="button"
-            aria-label={playback.playing ? "Pause for everyone" : "Play for everyone"}
-            aria-disabled={!canControl || undefined}
-            onClick={canControl ? playback.toggle : undefined}
-            className={canControl ? "" : "opacity-40"}
-          >
-            {playback.playing ? (
-              <Image src="/ui/player-pause.svg" alt="" width={24} height={24} />
-            ) : (
-              <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-                <path d="M7 4.5v15l12-7.5-12-7.5Z" fill="white" />
-              </svg>
+            {canControl ? null : (
+              <div className="px-4 pt-3">
+                <LockedNotice hostName={hostName} />
+              </div>
             )}
-          </button>
-          <span className="text-xs font-medium text-white tabular-nums">
-            {formatClock(playback.time)}
-          </span>
-          <SeekBar
-            value={playback.time}
-            max={playback.duration}
-            disabled={!canControl}
-            onSeek={playback.seek}
-            className="flex-1"
-          />
-          <span className="text-xs font-medium text-white tabular-nums">
-            {formatClock(playback.duration)}
-          </span>
-          <span className="rounded-md border border-white/60 px-2 py-0.5 text-[11px] font-semibold text-white">
-            {quality}
-          </span>
-          <button
-            type="button"
-            aria-label={chatOpen ? "Hide chat" : "Show chat"}
-            aria-pressed={chatOpen}
-            onClick={() => setChatOpen((open) => !open)}
-            className={chatOpen ? "" : "opacity-50"}
-          >
-            <Image src="/ui/player-chat.svg" alt="" width={20} height={20} />
-          </button>
-          <button
-            type="button"
-            aria-label="Exit fullscreen"
-            onClick={() => void exitCinema()}
-          >
-            <Image src="/ui/player-full.svg" alt="" width={20} height={20} />
-          </button>
-        </div>
+
+            <ChatPanel entries={chat} />
+            <ChatComposer onSend={onSendChat} onReact={react} />
+          </>
+        )}
       </div>
 
       {/* The end of the film, for the phone too. It was only ever drawn
