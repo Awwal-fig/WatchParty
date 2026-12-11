@@ -1,6 +1,7 @@
 "use client";
 
 import type { FFmpeg } from "@ffmpeg/ffmpeg";
+import { browserSupport } from "@/lib/video-probe";
 
 /** The library is loaded at runtime rather than bundled.
  *
@@ -187,6 +188,87 @@ async function core(): Promise<FFmpeg> {
   }
 }
 
+/** An audio track, as ffmpeg itself describes it. */
+type AudioTrack = { index: number; codec: string; language?: string };
+
+/** ffmpeg prints one of these per stream when it opens a file:
+ *
+ *      Stream #0:1(hin): Audio: aac (LC), 48000 Hz, stereo, fltp (default)
+ *      Stream #0:2(eng): Audio: eac3, 48000 Hz, 5.1(side), fltp, 192 kb/s
+ *
+ *  The number is the absolute stream index, which is what makes it
+ *  worth parsing: mapping `0:2` needs no counting and cannot drift the
+ *  way `0:a:1` does when a file's streams are ordered unusually. */
+const AUDIO_LINE = /Stream #0:(\d+)(?:\(([^)]*)\))?: Audio: ([a-zA-Z0-9_]+)/;
+
+/** What ffmpeg calls a codec, in the names the probe uses. They agree
+ *  almost everywhere; this is here for the places they might not. */
+const FFMPEG_NAMES: Record<string, string> = {
+  aac: "aac",
+  mp3: "mp3",
+  ac3: "ac3",
+  eac3: "eac3",
+  dts: "dts",
+  truehd: "truehd",
+  opus: "opus",
+  vorbis: "vorbis",
+  flac: "flac",
+  alac: "alac",
+};
+
+/** Asks ffmpeg what audio the file holds.
+ *
+ *  Given no output file ffmpeg prints what it found and exits with an
+ *  error. That error is the point: it reads the header, says what is
+ *  inside and stops, which costs almost nothing on a mounted file. */
+async function audioTracks(ffmpeg: FFmpeg, input: string): Promise<AudioTrack[]> {
+  const lines: string[] = [];
+  const listen = ({ message }: { message: string }) => lines.push(message);
+
+  ffmpeg.on("log", listen);
+  try {
+    await ffmpeg.exec(["-i", input]);
+  } catch {
+    // Exiting non-zero here is expected, and so is a core that refuses
+    // the call outright: either way we fall back to ffmpeg's own pick.
+  } finally {
+    ffmpeg.off("log", listen);
+  }
+
+  const found: AudioTrack[] = [];
+  for (const line of lines) {
+    const match = AUDIO_LINE.exec(line);
+    if (!match) continue;
+    found.push({
+      index: Number(match[1]),
+      language: match[2],
+      codec: match[3]!.toLowerCase(),
+    });
+  }
+  return found;
+}
+
+/** Which audio track to carry over.
+ *
+ *  It used to be whichever came first, which is wrong on a great many
+ *  downloaded films. A release with an English Dolby track and a
+ *  second track in another language is ordinary, and so is the reverse
+ *  ordering — and no browser decodes AC3, E-AC3, DTS or TrueHD. Taking
+ *  the first track blindly therefore produced, perhaps one time in
+ *  several, a film that repackaged without complaint, played perfectly
+ *  and was silent for everybody in the room. Silence is the worst way
+ *  for this to fail: nothing errors, so the host is left guessing.
+ *
+ *  So the first track this device can actually decode wins. Codec
+ *  before language, because a track nobody can hear is no track at
+ *  all. */
+export function pickAudioTrack(
+  tracks: AudioTrack[],
+  supports: (codec: string) => boolean = browserSupport(),
+): AudioTrack | undefined {
+  return tracks.find((track) => supports(FFMPEG_NAMES[track.codec] ?? track.codec));
+}
+
 /** True when this browser can run the repackager at all. */
 export function canRepackage(): boolean {
   return typeof WebAssembly === "object" && typeof Worker === "function";
@@ -246,21 +328,32 @@ export async function repackageToMp4(
 
     signal?.throwIfAborted();
 
+    const input = `${mountPoint}/${file.name}`;
+
+    // Which sound to carry over. Asked before the copy begins, because
+    // the answer decides what the copy is told to map.
+    const chosen = pickAudioTrack(await audioTracks(ffmpeg, input));
+
+    signal?.throwIfAborted();
+
     const code = await ffmpeg.exec([
       "-i",
-      `${mountPoint}/${file.name}`,
+      input,
       // Copy every stream rather than re-encode it. This is the line
       // that makes the whole thing fast and lossless.
       "-c",
       "copy",
       // Subtitle tracks have no place in MP4 and stop the copy dead.
       "-sn",
-      // Keep the first video and audio track only: a film with six
-      // dubs would otherwise carry all of them.
+      // Keep one video and one audio track: a film with six dubs would
+      // otherwise carry all of them.
       "-map",
       "0:v:0",
-      "-map",
-      "0:a:0?",
+      // The track picked above, by absolute index. Where ffmpeg told us
+      // nothing — an older core, a file it could not open twice — this
+      // falls back to its own first choice, which is what this did
+      // before and is right more often than not.
+      ...(chosen ? ["-map", `0:${chosen.index}`] : ["-map", "0:a:0?"]),
       output,
     ]);
 
