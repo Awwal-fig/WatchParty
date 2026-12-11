@@ -6,6 +6,11 @@ import { MAX_REPACKAGE_BYTES } from "@/lib/convert/repackage";
 import type { Diagnosis } from "@/lib/video-probe";
 import { ModalButton } from "@/components/ui/ModalButton";
 
+/** The limit, as the copy says it. Taken from the limit itself: this
+ *  number was written out by hand once, and was wrong the moment the
+ *  limit moved. */
+const LIMIT_GB = (Math.round(MAX_REPACKAGE_BYTES / 1e8) / 10).toFixed(1);
+
 /** 3.3 Can't share — Figma 38:340. One layout, two cases: a file this
  *  browser won't play, and a browser that can't share at all. */
 export type CantShareReason =
@@ -157,8 +162,8 @@ function CantShareBody({
         {tooLarge ? (
           <p className="text-sm text-secondary">
             This film is too big to repackage in the browser — that has a
-            hard memory limit of about 1.4&nbsp;GB. VLC has no such limit
-            and does the same job in a minute.
+            hard memory limit of about {LIMIT_GB}&nbsp;GB. VLC has no such
+            limit and does the same job in a minute.
           </p>
         ) : null}
 

@@ -67,10 +67,34 @@ function library(): Promise<FFmpegGlobal> {
 const CORE_URL = "/ffmpeg/ffmpeg-core.js";
 const WASM_URL = "/ffmpeg/ffmpeg-core.wasm";
 
-/** Past this, the output will not fit in the WebAssembly heap. Chosen
- *  below the theoretical 2 GB because the heap holds more than just
- *  the file, and failing at 95% is worse than refusing at the start. */
-export const MAX_REPACKAGE_BYTES = 1_400_000_000;
+/** The ceiling compiled into the core, read out of the binary rather
+ *  than assumed: its memory section declares a maximum of 32768 pages,
+ *  which is 2048 MB. Asking to grow past it does not slow down, it
+ *  fails, and the conversion dies wherever it had got to. */
+export const CORE_MEMORY_BYTES = 2048 * 1024 * 1024;
+
+/** Past this we refuse rather than try.
+ *
+ *  Everything has to fit inside the ceiling above at once: ffmpeg's own
+ *  code and working buffers, and the whole finished MP4, which is
+ *  built in memory before it can be read out. The input does not
+ *  count — it is mounted straight off the disk and streamed — so this
+ *  is really a limit on the output, with the input standing in for it,
+ *  because the output's size is not known until it exists.
+ *
+ *  Output runs a little under input, since the extra audio tracks and
+ *  the subtitles are dropped: a 404 MB film measured here came out at
+ *  324 MB. But a film with one audio track and no subtitles comes out
+ *  the same size it went in, so the headroom left here is for ffmpeg,
+ *  not for optimism. */
+export const MAX_REPACKAGE_BYTES = 1_700_000_000;
+
+/** Above this, a conversion that fails has almost certainly run out of
+ *  memory rather than hit anything else, and is worth saying so about.
+ *  Pattern-matching the error text would be the alternative, and a
+ *  WebAssembly build reports exhaustion in several different ways
+ *  depending on which allocation lost. */
+const LIKELY_MEMORY_BYTES = 1_000_000_000;
 
 /** Above this it will work but take a noticeable while, which is worth
  *  warning about before someone commits to waiting. */
@@ -80,6 +104,18 @@ export class TooLargeToRepackageError extends Error {
   constructor(readonly sizeBytes: number) {
     super("This film is too large to repackage in the browser.");
     this.name = "TooLargeToRepackageError";
+  }
+}
+
+/** It began, ran, and ran out of room.
+ *
+ *  Worth its own error because it arrives after a long wait, and the
+ *  person needs to hear that the size was the problem rather than the
+ *  film — otherwise the obvious next move is to try it again. */
+export class OutOfRoomError extends Error {
+  constructor(readonly sizeBytes: number) {
+    super("The browser ran out of memory repackaging this film.");
+    this.name = "OutOfRoomError";
   }
 }
 
@@ -336,28 +372,37 @@ export async function repackageToMp4(
 
     signal?.throwIfAborted();
 
-    const code = await ffmpeg.exec([
-      "-i",
-      input,
-      // Copy every stream rather than re-encode it. This is the line
-      // that makes the whole thing fast and lossless.
-      "-c",
-      "copy",
-      // Subtitle tracks have no place in MP4 and stop the copy dead.
-      "-sn",
-      // Keep one video and one audio track: a film with six dubs would
-      // otherwise carry all of them.
-      "-map",
-      "0:v:0",
-      // The track picked above, by absolute index. Where ffmpeg told us
-      // nothing — an older core, a file it could not open twice — this
-      // falls back to its own first choice, which is what this did
-      // before and is right more often than not.
-      ...(chosen ? ["-map", `0:${chosen.index}`] : ["-map", "0:a:0?"]),
-      output,
-    ]);
+    let code: number;
+    try {
+      code = await ffmpeg.exec([
+        "-i",
+        input,
+        // Copy every stream rather than re-encode it. This is the line
+        // that makes the whole thing fast and lossless.
+        "-c",
+        "copy",
+        // Subtitle tracks have no place in MP4 and stop the copy dead.
+        "-sn",
+        // Keep one video and one audio track: a film with six dubs would
+        // otherwise carry all of them.
+        "-map",
+        "0:v:0",
+        // The track picked above, by absolute index. Where ffmpeg told us
+        // nothing — an older core, a file it could not open twice — this
+        // falls back to its own first choice, which is what this did
+        // before and is right more often than not.
+        ...(chosen ? ["-map", `0:${chosen.index}`] : ["-map", "0:a:0?"]),
+        output,
+      ]);
+    } catch (cause) {
+      // Exhaustion can abort the whole module rather than return, in
+      // which case there is no exit code to look at.
+      if (file.size > LIKELY_MEMORY_BYTES) throw new OutOfRoomError(file.size);
+      throw cause;
+    }
 
     if (code !== 0) {
+      if (file.size > LIKELY_MEMORY_BYTES) throw new OutOfRoomError(file.size);
       throw new Error(`ffmpeg exited with ${code}`);
     }
 

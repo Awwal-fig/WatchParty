@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { pickAudioTrack } from "@/lib/convert/repackage";
+import {
+  CORE_MEMORY_BYTES,
+  MAX_REPACKAGE_BYTES,
+  pickAudioTrack,
+} from "@/lib/convert/repackage";
 
 /** What every browser decodes, and nothing Dolby. */
 const supports = (codec: string) =>
@@ -62,5 +66,17 @@ describe("choosing which sound to carry over", () => {
 
   it("picks nothing from a film with no sound at all", () => {
     expect(pickAudioTrack([], supports)).toBeUndefined();
+  });
+});
+
+describe("the size limit", () => {
+  it("leaves the core room to work in", () => {
+    // Everything lives inside the core's ceiling at once: ffmpeg
+    // itself, and the whole finished file. A limit set at the ceiling
+    // would convert for minutes and then die of exhaustion.
+    expect(MAX_REPACKAGE_BYTES).toBeLessThan(CORE_MEMORY_BYTES);
+    expect(CORE_MEMORY_BYTES - MAX_REPACKAGE_BYTES).toBeGreaterThan(
+      250 * 1024 * 1024,
+    );
   });
 });

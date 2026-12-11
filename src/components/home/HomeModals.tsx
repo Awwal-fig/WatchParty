@@ -16,6 +16,7 @@ import { browserCanCapture, useCanHost } from "@/lib/device";
 import { keepChosenFile, saveSetup } from "@/lib/handoff";
 import {
   clearConverted,
+  OutOfRoomError,
   repackageToMp4,
   TooLargeToRepackageError,
 } from "@/lib/convert/repackage";
@@ -227,7 +228,13 @@ export function HomeModals({
           message:
             cause instanceof TooLargeToRepackageError
               ? "This film is too large to repackage in the browser. Converting it with VLC takes about a minute and has no size limit."
-              : "Repackaging didn't work on this film. Converting it with VLC should do it.",
+              : cause instanceof OutOfRoomError
+                ? // It got partway and ran out of room, which is worth
+                  // saying plainly: after a wait that long the obvious
+                  // thing to try is the same film again, and it would
+                  // fail again in the same place.
+                  "This film ran the browser out of memory partway through — the converter here can only hold about 2 GB at once, and this one needs more. Converting it with VLC or HandBrake has no size limit and will work."
+                : "Repackaging didn't work on this film. Converting it with VLC should do it.",
         },
       });
     } finally {
