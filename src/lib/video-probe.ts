@@ -25,6 +25,8 @@ export type Verdict =
   | "container"
   /** The video codec cannot be decoded by this browser. */
   | "video-codec"
+  /** It plays, but only in software, so it cannot be hosted. */
+  | "software-video"
   /** The picture is fine, the sound cannot be decoded. */
   | "audio-codec"
   /** Nothing could be made of it. */
@@ -123,6 +125,80 @@ export function browserSupport(): Support {
     cache?.set(codec, answer);
     return answer;
   };
+}
+
+/** Whether this machine decodes a codec *in hardware*.
+ *
+ *  Playing a film and hosting one are different questions, and the app
+ *  was only ever asking the first. A browser that reports it can play
+ *  AV1 is telling the truth — it plays perfectly, on its own. But
+ *  hosting also runs an H.264 encoder on every frame, and a software
+ *  decoder and an encoder competing for the same tab is more than the
+ *  renderer survives: Chrome kills it outright, which is the "Aw,
+ *  Snap!" the host sees a few seconds after pressing start.
+ *
+ *  Measured on a 1080p AV1 film: playing it used no measurable extra
+ *  memory and dropped no frames, and so did playing it twice over;
+ *  capturing it was free as well. Adding the encoder killed the tab in
+ *  under ten seconds — and still did with the capture scaled down to
+ *  480p at 1.2 Mbps, which is what rules out quality as the cure. The
+ *  same test on a 1080p H.264 film, same resolution and same encoder,
+ *  ran clean. The source codec is the whole difference.
+ *
+ *  `powerEfficient` is the browser's own word for "there is a hardware
+ *  decoder for this". It is the only honest way to ask, since the
+ *  answer depends on the chip and not on the codec. */
+export type Efficient = (codec: string) => boolean;
+
+/** The size the question is asked at. Films people share are
+ *  overwhelmingly 1080p, and a decoder that needs software at 1080p is
+ *  the case that takes the tab down. */
+const ASK_WIDTH = 1920;
+const ASK_HEIGHT = 1080;
+
+/** The type string to ask `mediaCapabilities` about, per codec. */
+const DECODE_TYPES: Record<string, string> = {
+  h264: 'video/mp4; codecs="avc1.640028"',
+  hevc: 'video/mp4; codecs="hvc1.1.6.L93.B0"',
+  av1: 'video/mp4; codecs="av01.0.08M.08"',
+  vp9: 'video/mp4; codecs="vp09.00.10.08"',
+  vp8: 'video/webm; codecs="vp8"',
+};
+
+/** Asks about every codec a file might hold, once, up front, because
+ *  the answer is a promise and the verdict is not. */
+export async function hardwareDecodeSupport(): Promise<Efficient> {
+  const answers = new Map<string, boolean>();
+
+  if (typeof navigator === "undefined" || !navigator.mediaCapabilities) {
+    // Nobody to ask. Assuming it is fine keeps a browser that cannot
+    // answer from being locked out of hosting altogether.
+    return () => true;
+  }
+
+  await Promise.all(
+    Object.entries(DECODE_TYPES).map(async ([codec, contentType]) => {
+      try {
+        const info = await navigator.mediaCapabilities.decodingInfo({
+          type: "file",
+          video: {
+            contentType,
+            width: ASK_WIDTH,
+            height: ASK_HEIGHT,
+            bitrate: 5_000_000,
+            framerate: 24,
+          },
+        });
+        answers.set(codec, Boolean(info.supported && info.powerEfficient));
+      } catch {
+        // An unsupported configuration throws rather than answering.
+        answers.set(codec, false);
+      }
+    }),
+  );
+
+  // A codec nobody asked about is not held against the file.
+  return (codec: string) => answers.get(codec) ?? true;
 }
 
 /** Reads the first bytes, which say what a file really is whatever it
@@ -267,6 +343,10 @@ export function diagnose(
   container: Container,
   codecs: { video?: string; audio?: string },
   supports: Support = browserSupport(),
+  /** Whether the picture decodes in hardware. Defaults to yes, so a
+   *  caller that cannot ask — the server, a test about something else
+   *  — behaves exactly as it did before this check existed. */
+  efficient: Efficient = () => true,
 ): Diagnosis {
   const videoOk = codecs.video ? supports(codecs.video) : undefined;
   const audioOk = codecs.audio ? supports(codecs.audio) : undefined;
@@ -280,6 +360,20 @@ export function diagnose(
       verdict: "video-codec",
       repackageable: false,
       message: `This film's picture is ${labelFor(codecs.video)}, which this device can't decode. Converting it to H.264 fixes it, though that re-encodes the whole film, so give it time. A newer phone or laptop may play it as it is.`,
+    };
+  }
+
+  // Plays, but only in software. Checked before the container, because
+  // the wrapper stops mattering: repackaging an MKV like this produces
+  // an MP4 that plays beautifully and still kills the tab the moment
+  // the host presses start, which is the worst outcome of the three —
+  // the person waits through a conversion to arrive at the same crash.
+  if (codecs.video && videoOk && !efficient(codecs.video)) {
+    return {
+      ...base,
+      verdict: "software-video",
+      repackageable: false,
+      message: `This film's picture is ${labelFor(codecs.video)}. This device can play it, but it has no hardware decoder for it, and decoding it while also sending it to the room is more than the browser can take — the tab would close itself a few seconds in. Converting it to H.264 fixes it for good, though that re-encodes the whole film, so give it time. Watching it here on your own is fine as it is.`,
     };
   }
 
@@ -342,7 +436,8 @@ export async function probeFile(file: File): Promise<Diagnosis> {
   const head = new Uint8Array(await file.slice(0, HEADER_BYTES).arrayBuffer());
   const container = containerFromBytes(head);
   const codecs = codecsFromHeader(container, head);
-  return diagnose(container, codecs);
+  const efficient = await hardwareDecodeSupport();
+  return diagnose(container, codecs, browserSupport(), efficient);
 }
 
 /** How big, rounded hard. Enough to reason about upload times, far too

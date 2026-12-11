@@ -4,6 +4,7 @@ import {
   containerFromBytes,
   diagnose as diagnoseWith,
   labelFor,
+  type Efficient,
   type Support,
 } from "@/lib/video-probe";
 
@@ -17,12 +18,21 @@ const typical: Support = (codec) =>
 /** A phone whose chip decodes HEVC, which most modern ones do. */
 const withHevc: Support = (codec) => codec === "hevc" || typical(codec);
 
+/** A machine with a hardware decoder for everything, which is what
+ *  every test that is not about hardware decoding assumes. */
+const allInHardware: Efficient = () => true;
+
+/** A Mac without an AV1 decoder: it plays AV1 in software, which is
+ *  fine to watch and fatal to host. */
+const noAv1Hardware: Efficient = (codec) => codec !== "av1";
+
 function diagnose(
   container: Parameters<typeof diagnoseWith>[0],
   codecs: Parameters<typeof diagnoseWith>[1],
   supports: Support = typical,
+  efficient: Efficient = allInHardware,
 ) {
-  return diagnoseWith(container, codecs, supports);
+  return diagnoseWith(container, codecs, supports, efficient);
 }
 
 /** Builds a header with the given magic bytes, then some ASCII payload
@@ -209,5 +219,53 @@ describe("diagnose", () => {
     expect(labelFor("ac3")).toBe("AC3 (Dolby Digital)");
     expect(labelFor("hevc")).toBe("HEVC (H.265)");
     expect(labelFor(undefined)).toBe("an unknown codec");
+  });
+});
+
+describe("a film that plays but cannot be hosted", () => {
+  it("refuses AV1 on a machine that decodes it in software", () => {
+    const result = diagnose(
+      "mp4",
+      { video: "av1", audio: "aac" },
+      typical,
+      noAv1Hardware,
+    );
+
+    expect(result.verdict).toBe("software-video");
+    expect(result.message).toContain("AV1");
+  });
+
+  it("never offers to repackage one, because the MP4 would crash too", () => {
+    const result = diagnose(
+      "matroska",
+      { video: "av1", audio: "aac" },
+      typical,
+      noAv1Hardware,
+    );
+
+    expect(result.verdict).toBe("software-video");
+    expect(result.repackageable).toBe(false);
+  });
+
+  it("still allows AV1 where the chip decodes it", () => {
+    const result = diagnose(
+      "mp4",
+      { video: "av1", audio: "aac" },
+      typical,
+      allInHardware,
+    );
+
+    expect(result.verdict).toBe("ok");
+  });
+
+  it("leaves a codec it cannot decode at all on the harder verdict", () => {
+    const result = diagnose(
+      "mp4",
+      { video: "hevc", audio: "aac" },
+      typical,
+      noAv1Hardware,
+    );
+
+    expect(result.verdict).toBe("video-codec");
   });
 });

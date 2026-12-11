@@ -48,7 +48,9 @@ export function CantShareModal({
       ? "This film would play silently"
       : diagnosis?.verdict === "video-codec"
         ? "This film needs converting"
-        : "This file won't play here";
+        : diagnosis?.verdict === "software-video"
+          ? "This film can't be shared from here"
+          : "This file won't play here";
 
   const body = diagnosis?.message ?? "Use the latest Chrome or Edge to host.";
 
