@@ -1,13 +1,17 @@
 "use client";
 
+import { useState } from "react";
+import { Confetti, Sticker } from "@/components/ui/fun";
+import { PopcornGame } from "@/components/ui/PopcornGame";
+import { REACTIONS } from "./FloatingChat";
 import { ModalButton } from "@/components/ui/ModalButton";
 import { cn } from "@/lib/cn";
 import { MovieCard } from "./MovieCard";
 import { PersonRow } from "./PersonRow";
 import { type Person, readyCount } from "./room-data";
 
-/** 3.4 Lobby (host) — Figma 39:90; 3.4b Lobby (viewer) — Figma 39:145;
- *  M3.4 Lobby (mobile) — Figma 48:941. */
+/** The lobby: the film on one side, the people on the other. On a phone
+ *  they stack. */
 export function LobbyCard({
   variant,
   roomName,
@@ -20,6 +24,7 @@ export function LobbyCard({
   size = "md",
   onStart,
   onReady,
+  onReact,
 }: {
   variant: "host" | "viewer";
   roomName: string;
@@ -32,45 +37,82 @@ export function LobbyCard({
   size?: "md" | "sm";
   onStart?: () => void;
   onReady?: () => void;
+  onReact?: (emoji: string) => void;
 }) {
   const small = size === "sm";
   const isHost = variant === "host";
+  // Celebrate the click, not a page that loads already ready.
+  const [cheer, setCheer] = useState(false);
+  const ready = readyCount(people);
+
+  const panel =
+    "rounded-[28px] border border-[color:var(--color-border-subtle)] bg-[color:var(--color-bg-surface)]";
 
   return (
     <section
       className={cn(
-        "flex w-full flex-col bg-[image:var(--grad-modal)] text-white",
-        small
-          ? "gap-5 rounded-3xl px-5 py-6"
-          : "max-w-[516px] gap-6 rounded-3xl py-[33px] pl-[25px] pr-6",
+        "grid w-full items-start gap-[var(--space-16)] text-left text-[color:var(--color-text-primary)]",
+        small ? "grid-cols-1" : "max-w-[960px] grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]",
       )}
     >
-      <header className={cn("flex w-full flex-col", small ? "gap-1" : "gap-1.5")}>
-        <h1
-          className={cn(
-            "font-bold leading-tight text-white",
-            small ? "text-[26px]" : "text-4xl",
+      {cheer ? <Confetti /> : null}
+
+      <div className={cn(panel, "flex flex-col gap-[var(--space-20)] p-[var(--space-24)]")}>
+        <header className="flex flex-col gap-[var(--space-8)]">
+          <Sticker tone={isHost ? "amber" : "green"}>
+            {isHost ? "You are hosting" : `Hosted by ${hostName}`}
+          </Sticker>
+          <h1 className={small ? "text-m-h1" : "text-display-sm"}>{roomName}</h1>
+          <p className="text-body-sm text-[color:var(--color-text-tertiary)]">
+            {roomType}
+          </p>
+        </header>
+
+        <MovieCard
+          title={movie.title}
+          meta={movie.meta}
+          thumbnail={movie.thumbnail}
+          size={small ? "sm" : "md"}
+        />
+
+        <div className="mt-auto flex flex-col items-center gap-[var(--space-12)] text-center">
+          {isHost ? (
+            <>
+              <ModalButton onClick={onStart}>Start the movie</ModalButton>
+              <p className="text-body-sm text-[color:var(--color-text-tertiary)]">
+                Everyone sees it the moment you start.
+              </p>
+            </>
+          ) : (
+            <>
+              <ModalButton
+                variant={isReady ? "ghost" : "primary"}
+                onClick={() => {
+                  setCheer(true);
+                  onReady?.();
+                }}
+                disabled={isReady}
+              >
+                {isReady ? "You're ready \u{1F37F}" : "I'm ready"}
+              </ModalButton>
+              <p className="text-body-sm text-[color:var(--color-text-secondary)]">
+                Waiting for {hostName} to press play. Turn your volume up and
+                grab your snacks.
+              </p>
+            </>
           )}
-        >
-          {roomName}
-        </h1>
-        <p className="text-sm text-white/85">
-          {isHost ? "You are hosting" : `Hosted by ${hostName}`} · {roomType}
-        </p>
-      </header>
+        </div>
+      </div>
 
-      <MovieCard
-        title={movie.title}
-        meta={movie.meta}
-        thumbnail={movie.thumbnail}
-        size={small ? "sm" : "md"}
-      />
-
-      <div className={cn("flex w-full flex-col", small ? "gap-2" : "gap-2.5")}>
-        <h2 className="text-sm font-semibold leading-5 text-text">
-          People here ({people.length})
-        </h2>
-        <ul className={cn("flex w-full list-none flex-col", small ? "gap-2" : "gap-2.5")}>
+      <div className="flex flex-col gap-[var(--space-16)]">
+      <div className={cn(panel, "flex flex-col gap-[var(--space-12)] p-[var(--space-20)]")}>
+        <div className="flex items-center justify-between gap-[var(--space-8)]">
+          <h2 className="text-h3">People here ({people.length})</h2>
+          <Sticker tone="sky">
+            {ready} of {people.length} ready
+          </Sticker>
+        </div>
+        <ul className="flex w-full list-none flex-col gap-[var(--space-8)]">
           {people.map((person) => (
             <PersonRow
               key={person.id}
@@ -82,33 +124,30 @@ export function LobbyCard({
         </ul>
       </div>
 
-      {isHost ? (
-        <div className="flex w-full flex-col items-center gap-3">
-          <p className="w-full text-center text-sm font-semibold text-white">
-            {readyCount(people)} of {people.length} ready
-          </p>
-          <ModalButton onClick={onStart}>Start the Movie</ModalButton>
-          <p className="w-full text-center text-xs text-white">
-            Everyone sees the movie the moment you start.
-          </p>
-        </div>
-      ) : (
-        <div className={cn("flex w-full flex-col items-center", small ? "gap-5" : "gap-3")}>
-          <ModalButton
-            variant={isReady ? "ghost" : "primary"}
-            onClick={onReady}
-            disabled={isReady}
-          >
-            {isReady ? "You're ready ✓" : "I'm Ready"}
-          </ModalButton>
-          <p className="w-full text-center text-sm font-semibold text-white">
-            Waiting for {hostName} to start the movie.
-          </p>
-          <p className="w-full text-center text-xs text-white">
-            Turn your volume up and grab your snacks 🍿
-          </p>
-        </div>
-      )}
+      <div className={cn(panel, "p-[var(--space-16)]")}>
+        {onReact ? (
+          <>
+            <p className="text-center text-label-md text-[color:var(--color-text-secondary)]">
+              Say hi while you wait
+            </p>
+            <div className="mt-[var(--space-8)] flex justify-center gap-[var(--space-8)]">
+              {REACTIONS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  aria-label={`React ${emoji}`}
+                  onClick={() => onReact(emoji)}
+                  className="flex h-12 w-12 cursor-pointer items-center justify-center rounded-full bg-[color:var(--color-bg-subtle)] text-h2 transition duration-[var(--t-press)] hover:-rotate-12 hover:scale-110 active:scale-90"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
+        <PopcornGame />
+      </div>
+      </div>
     </section>
   );
 }

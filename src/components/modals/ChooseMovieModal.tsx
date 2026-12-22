@@ -74,7 +74,7 @@ export function ChooseMovieModal({
   }
 
   return (
-    <Modal
+    <Modal icon={"\u{1F3AC}"}
       open={open}
       onOpenChange={onOpenChange}
       title="Choose the Movie"
@@ -82,7 +82,7 @@ export function ChooseMovieModal({
         <ModalNote>
           {movie
             ? "Plug in your laptop and keep this tab open while you share."
-            : "🔒 Your file stays on your laptop. Only the live stream is shared."}
+            : "Your file stays on your laptop. Only the live stream is shared."}
         </ModalNote>
       }
     >
@@ -96,8 +96,8 @@ export function ChooseMovieModal({
 
       {movie ? (
         <>
-          <div className="flex h-[100px] w-full items-center gap-4 rounded-2xl border border-[#e0e3ea] bg-white p-4">
-            <div className="h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#e0e3ea]">
+          <div className="flex h-[100px] w-full items-center gap-4 rounded-[20px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] p-4">
+            <div className="h-16 w-28 shrink-0 overflow-hidden rounded-[var(--radius-xl)] bg-[color:var(--color-bg-muted)]">
               {movie.thumbnail ? (
                 // A frame from the host's own file, not a packaged asset.
                 // eslint-disable-next-line @next/next/no-img-element
@@ -109,15 +109,15 @@ export function ChooseMovieModal({
               ) : null}
             </div>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <p className="truncate text-base font-semibold text-[#181c27]">
+              <p className="truncate text-base font-semibold text-[color:var(--color-text-primary)]">
                 {movie.title}
               </p>
-              <p className="text-sm text-[#525a6d]">
-                {formatDuration(movie.durationSec)} · {formatSize(movie.sizeBytes)} ·{" "}
+              <p className="text-sm text-[color:var(--color-text-secondary)]">
+                {formatDuration(movie.durationSec)}, {formatSize(movie.sizeBytes)},{" "}
                 {movie.format}
               </p>
-              <span className="w-fit rounded-full bg-[#d1fadf] px-2 py-0.5 text-xs font-semibold text-[#05603a]">
-                ✓ Ready to share
+              <span className="w-fit rounded-full bg-[color:var(--color-bg-success-subtle)] px-2 py-0.5 text-xs font-semibold text-[color:var(--color-text-success)]">
+                Ready to share
               </span>
             </div>
           </div>
@@ -154,22 +154,19 @@ export function ChooseMovieModal({
               take(event.dataTransfer.files?.[0]);
             }}
             className={cn(
-              "flex w-full flex-col items-center gap-3 rounded-2xl border-[1.5px] border-dashed px-6 py-8 transition-colors",
+              "flex w-full flex-col items-center gap-3 rounded-[20px] border-[1.5px] border-dashed px-6 py-8 transition-colors",
               dragging
-                ? "border-white bg-white/20"
-                : "border-white/60 bg-white/10",
+                ? "border-white bg-[color:var(--color-bg-surface)]/20"
+                : "border-white/60 bg-[color:var(--color-bg-surface)]/10",
             )}
           >
-            <p aria-hidden className="text-[40px] leading-none">
-              🎬
-            </p>
             <p className="text-lg font-semibold text-white">Drag a movie here</p>
             <p className="text-sm text-white/80">or</p>
             <button
               type="button"
               disabled={reading}
               onClick={() => inputRef.current?.click()}
-              className="flex h-12 w-[200px] items-center justify-center rounded-lg border border-[#e0e3ea] bg-white px-5 py-3 text-base font-semibold text-bg transition hover:bg-white/90 disabled:opacity-60"
+              className="flex h-12 w-[200px] items-center justify-center rounded-[var(--radius-xl)] border border-[color:var(--color-border-default)] bg-[color:var(--color-neutral-0)] px-5 py-3 text-base font-semibold text-[color:var(--color-neutral-950)] transition active:scale-95 disabled:opacity-60"
             >
               {reading ? "Reading…" : "Choose a File"}
             </button>

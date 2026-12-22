@@ -25,7 +25,7 @@ export function ReportModal({
   onSend: (reason: string, details: string) => void;
 }) {
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={`Report ${name}`}>
+    <Modal icon={"\u{1F6A9}"} open={open} onOpenChange={onOpenChange} title={`Report ${name}`}>
       <ReportBody name={name} onSend={onSend} />
     </Modal>
   );
@@ -54,8 +54,8 @@ function ReportBody({
           <label
             key={option}
             className={cn(
-              "flex cursor-pointer items-center gap-3 rounded-lg bg-white px-4 py-3.5",
-              reason === option ? "border-2 border-[#2f33b4]" : "border border-[#e0e3ea]",
+              "flex cursor-pointer items-center gap-3 rounded-[var(--radius-xl)] bg-[color:var(--color-bg-surface)] px-4 py-3.5",
+              reason === option ? "border-2 border-[color:var(--color-border-brand)]" : "border border-[color:var(--color-border-default)]",
             )}
           >
             <input
@@ -71,15 +71,15 @@ function ReportBody({
               className={cn(
                 "flex h-5 w-5 shrink-0 items-center justify-center rounded-full",
                 reason === option
-                  ? "bg-[#2f33b4]"
-                  : "border border-[#3a40db] bg-white",
+                  ? "bg-[color:var(--color-bg-brand-hover)]"
+                  : "border border-[color:var(--color-border-brand)] bg-[color:var(--color-bg-surface)]",
               )}
             >
               {reason === option ? (
                 <span className="h-2 w-2 rounded-full bg-white" />
               ) : null}
             </span>
-            <span className="text-sm text-[#181c27]">{option}</span>
+            <span className="text-sm text-[color:var(--color-text-primary)]">{option}</span>
           </label>
         ))}
       </fieldset>
@@ -97,7 +97,7 @@ function ReportBody({
           onChange={(event) => setDetails(event.target.value)}
           placeholder="What happened?"
           maxLength={500}
-          className="h-14 w-full rounded-lg border border-[#e0e3ea] bg-white px-4 text-base text-[#181c27] placeholder:text-[#6e7689]"
+          className="h-14 w-full rounded-[var(--radius-xl)] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-4 text-base text-[color:var(--color-text-primary)] placeholder:text-[color:var(--color-text-tertiary)]"
         />
       </div>
 

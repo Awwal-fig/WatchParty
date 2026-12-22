@@ -7,10 +7,14 @@ import { cn } from "@/lib/cn";
 export type ModalButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const variants: Record<ModalButtonVariant, string> = {
-  primary: "bg-[color:var(--color-violet-light)] text-white hover:brightness-105",
-  secondary: "bg-white text-bg hover:bg-white/90",
-  ghost: "border border-white/45 bg-white/12 text-white hover:bg-white/20",
-  danger: "bg-[#f04438] text-white hover:brightness-105",
+  primary:
+    "bg-[color:var(--color-bg-brand)] text-[color:var(--color-text-on-brand)] hover:bg-[color:var(--color-bg-brand-hover)]",
+  secondary:
+    "bg-[color:var(--color-neutral-0)] text-[color:var(--color-neutral-950)] hover:bg-[color:var(--color-neutral-100)]",
+  ghost:
+    "border border-[color:var(--color-border-strong)] bg-[color:var(--color-bg-subtle)] text-[color:var(--color-text-primary)] hover:bg-[color:var(--color-bg-muted)]",
+  danger:
+    "bg-[color:var(--color-bg-danger)] text-[color:var(--color-text-on-brand)] hover:bg-[color:var(--color-bg-danger-hover)]",
 };
 
 export function ModalButton({
@@ -22,8 +26,8 @@ export function ModalButton({
   return (
     <button
       className={cn(
-        "flex h-14 w-full items-center justify-center rounded-lg px-5 py-3",
-        "text-base font-semibold leading-6 transition disabled:opacity-60",
+        "flex min-h-14 w-full cursor-pointer items-center justify-center rounded-[var(--radius-full)] px-5 py-3",
+        "text-label-lg transition duration-[var(--t-press)] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50",
         variants[variant],
         className,
       )}

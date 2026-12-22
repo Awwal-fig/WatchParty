@@ -14,7 +14,7 @@ export function StopSharingModal({
   onStop: () => void;
 }) {
   return (
-    <Modal
+    <Modal icon={"\u{270B}"}
       open={open}
       onOpenChange={onOpenChange}
       title="Stop sharing?"

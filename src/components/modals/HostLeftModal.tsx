@@ -23,7 +23,7 @@ export function HostLeftModal({
   onExpired?: () => void;
 }) {
   return (
-    <Modal
+    <Modal icon={"\u{1F3C3}"}
       open={open}
       onOpenChange={onOpenChange}
       title={`${hostName} has left`}
@@ -69,9 +69,6 @@ function HostLeftBody({
   return (
     <>
       <div className="flex w-full flex-col items-center gap-3 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none md:text-[64px]">
-          🚶
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2] md:text-4xl">
           {hostName} has left
         </p>

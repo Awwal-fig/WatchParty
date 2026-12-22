@@ -46,7 +46,7 @@ export function RoomCodeModal({
   }
 
   return (
-    <Modal
+    <Modal icon={"\u{1F39F}"}
       open={open}
       onOpenChange={onOpenChange}
       title="Room Code"
@@ -63,20 +63,28 @@ export function RoomCodeModal({
           <p aria-hidden className="text-[28px] font-bold leading-[1.2] text-white md:text-4xl">
             Room Code
           </p>
-          <p className="max-w-[220px] text-[10px] leading-normal text-white">
+          <p className="max-w-[220px] text-body-sm text-white">
             Share this code with the people you want to invite.
           </p>
         </div>
 
-        <p className="flex h-[84px] w-[298px] max-w-full items-center justify-center rounded-lg border border-[#e0e3ea] bg-white/45 px-3 py-2 text-center text-[40px] font-bold text-white md:text-5xl">
-          {pretty.split("").join(" ")}
+        <p className="flex justify-center gap-1.5" aria-label={`Room code ${pretty}`}>
+          {pretty.replace(/\D/g, "").split("").map((digit, i) => (
+            <span
+              key={i}
+              aria-hidden
+              className={`font-numeric flex h-16 w-11 items-center justify-center rounded-[var(--radius-lg)] bg-[color:var(--color-amber-300)] text-[32px] font-semibold text-[color:var(--color-neutral-950)] ${i % 2 ? "rotate-3" : "-rotate-3"} ${i === 3 ? "ml-3" : ""}`}
+            >
+              {digit}
+            </span>
+          ))}
         </p>
 
         <div className="flex items-center justify-center gap-2">
           <button
             type="button"
             onClick={() => copy(pretty, "Code copied")}
-            className="flex items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold leading-5 text-bg transition hover:bg-white/90"
+            className="flex items-center justify-center gap-2 rounded-[var(--radius-xl)] bg-[color:var(--color-neutral-0)] px-4 py-2.5 text-sm font-semibold leading-5 text-[color:var(--color-neutral-950)] transition active:scale-95"
           >
             Copy Code
             <Image src="/ui/copy.svg" alt="" width={20} height={20} />
@@ -86,7 +94,7 @@ export function RoomCodeModal({
             target="_blank"
             rel="noreferrer noopener"
             aria-label="Share on WhatsApp"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#e0e3ea] bg-white transition hover:bg-white/90"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--color-neutral-0)] transition active:scale-95"
           >
             <Image src="/ui/whatsapp.svg" alt="" width={20} height={20} />
           </a>
@@ -94,7 +102,7 @@ export function RoomCodeModal({
             type="button"
             onClick={() => copy(link, "Link copied")}
             aria-label="Copy link"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#e0e3ea] bg-white transition hover:bg-white/90"
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-[color:var(--color-neutral-0)] transition active:scale-95"
           >
             <Image src="/ui/share.svg" alt="" width={20} height={20} />
           </button>

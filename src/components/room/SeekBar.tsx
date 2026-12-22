@@ -24,7 +24,7 @@ export function SeekBar({
     <div className={cn("relative h-3.5 w-full", className)}>
       <div className="absolute inset-x-0 top-[5px] h-1 rounded-sm bg-white/25" />
       <div
-        className="absolute left-0 top-[5px] h-1 rounded-sm bg-[image:var(--grad-twilight-glow)]"
+        className="absolute left-0 top-[5px] h-1 rounded-sm bg-[color:var(--color-bg-brand)]"
         style={{ width: `${progress * 100}%` }}
       />
       <span

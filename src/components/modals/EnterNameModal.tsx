@@ -62,13 +62,10 @@ export function EnterNameModal({
   }
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="What should people call you?">
-      <span className="flex items-center gap-2 self-start rounded-full bg-white/14 px-3 py-2 text-sm text-white">
-        <span aria-hidden>🍿</span>
-        <span className="font-medium">
-          Joining {roomName} · hosted by {hostName}
-        </span>
-      </span>
+    <Modal icon={"\u{1F642}"} open={open} onOpenChange={onOpenChange} title="What should people call you?">
+      <p className="self-start text-sm text-white/85">
+        Joining {roomName}, hosted by {hostName}
+      </p>
 
       <div className="flex w-full flex-col gap-5 md:gap-8">
         <TextField

@@ -59,7 +59,7 @@ export function JoinRoomModal({
   }
 
   return (
-    <Modal
+    <Modal icon={"\u{1F39F}"}
       open={open}
       onOpenChange={onOpenChange}
       title="Join a Room"

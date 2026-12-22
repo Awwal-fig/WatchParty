@@ -14,7 +14,7 @@ export function EndRoomModal({
   onEnd: () => void;
 }) {
   return (
-    <Modal
+    <Modal icon={"\u{1F44B}"}
       open={open}
       onOpenChange={onOpenChange}
       title="End this room for everyone?"
@@ -22,9 +22,6 @@ export function EndRoomModal({
       align="center"
     >
       <div className="flex w-full flex-col items-center gap-3 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none md:text-[64px]">
-          ⚠️
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2] md:text-4xl">
           End this room for everyone?
         </p>

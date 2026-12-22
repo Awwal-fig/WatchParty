@@ -7,6 +7,19 @@ import { ModalButton } from "@/components/ui/ModalButton";
 import { OptionCard } from "@/components/ui/OptionCard";
 import { TextField } from "@/components/ui/TextField";
 
+const NAMES = [
+  "Snack Attack Cinema",
+  "The Sofa Society",
+  "Plot Twist Club",
+  "Friday Feels",
+  "No Spoilers Allowed",
+  "Pyjama Premiere",
+  "Butter Side Up",
+  "One More Episode",
+  "The Back Row",
+  "Cry Together Club",
+];
+
 /** 1.2 Create a room — Figma 31:822 (card 31:840). */
 export function CreateRoomModal({
   open,
@@ -48,7 +61,7 @@ export function CreateRoomModal({
   }
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Create a Room">
+    <Modal icon={"\u{1F37F}"} open={open} onOpenChange={onOpenChange} title="Create a Room">
       <div className="flex w-full flex-col gap-4">
         <TextField
           label="Name"
@@ -69,6 +82,19 @@ export function CreateRoomModal({
           value={roomName}
           onChange={(event) => setRoomName(event.target.value)}
         />
+        <button
+          type="button"
+          onClick={() =>
+            setRoomName((current) => {
+              const rest = NAMES.filter((name) => name !== current);
+              return rest[Math.floor(Math.random() * rest.length)];
+            })
+          }
+          className="-mt-2 flex min-h-[44px] w-fit cursor-pointer items-center gap-2 self-start rounded-full bg-[color:var(--color-bg-subtle)] px-4 text-label-md text-[color:var(--color-text-primary)] transition duration-[var(--t-press)] hover:-rotate-2 active:scale-95"
+        >
+          <span aria-hidden>{"\u{1F3B2}"}</span>
+          Surprise me with a name
+        </button>
 
         <fieldset className="flex w-full flex-col gap-1.5">
           <legend className="pb-1.5 text-sm font-semibold leading-5 text-text">

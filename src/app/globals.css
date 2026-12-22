@@ -10,17 +10,47 @@
   }
 
   body {
-    background-color: var(--color-bg);
-    color: var(--color-text);
+    background-color: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    /* Paddi Body/Medium is the resting size for interface text. */
     font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
 
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Figures that line up in a column: room codes, running times. */
+  .tabular,
+  time,
+  [data-numeric] {
+    font-family: var(--font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Paddi: "Focused shows a 4px ring for keyboard users." */
   :focus-visible {
-    outline: 2px solid var(--color-violet-light);
+    outline: 2px solid var(--color-border-focus);
     outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  ::selection {
+    background-color: var(--color-bg-brand);
+    color: var(--color-text-on-brand);
   }
 }
+
 
 /** Viewport height, with a fallback.
  *
@@ -54,21 +84,7 @@
   }
 }
 
-@utility text-gradient-headline {
-  background-image: var(--grad-headline);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  /* Spec section 11: Twilight Glow fill with a white stroke behind it. */
-  -webkit-text-stroke: 1.5px #ffffff;
-  paint-order: stroke fill;
-}
 
-@media (min-width: 768px) {
-  .text-gradient-headline {
-    -webkit-text-stroke-width: 3px;
-  }
-}
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -151,17 +167,20 @@
 @keyframes reaction-rise {
   0% {
     opacity: 0;
-    transform: translate(0, 0);
+    transform: translate(0, 0) scale(0.4) rotate(0);
   }
-  10% {
+  12% {
     opacity: 1;
+    transform: translate(0, -20px) scale(1.2) rotate(var(--spin, 0deg));
   }
-  50% {
-    transform: translate(-10px, -80px);
+  55% {
+    transform: translate(calc(var(--drift, 0px) * -0.5), -120px) scale(1)
+      rotate(calc(var(--spin, 0deg) * -1));
   }
   100% {
     opacity: 0;
-    transform: translate(6px, -160px);
+    transform: translate(var(--drift, 0px), -220px) scale(1)
+      rotate(var(--spin, 0deg));
   }
 }
 
@@ -178,4 +197,15 @@
   100% {
     opacity: 0;
   }
+}
+
+@keyframes confetti {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  100% { opacity: 0; transform: translate(var(--drift), 90vh) rotate(540deg); }
+}
+
+@keyframes kernel {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0); }
+  50% { opacity: 1; transform: translate(calc(var(--x) * 0.6), -90px) rotate(calc(var(--spin) * 0.5)); }
+  100% { opacity: 0; transform: translate(var(--x), 20px) rotate(var(--spin)); }
 }

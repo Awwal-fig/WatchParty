@@ -19,15 +19,15 @@ export function MovieCard({
   return (
     <div
       className={cn(
-        "flex w-full items-center bg-white",
+        "flex w-full items-center bg-[color:var(--color-bg-surface)]",
         small
-          ? "gap-3 rounded-[14px] p-3"
-          : "gap-4 rounded-2xl border border-[#e0e3ea] p-4",
+          ? "gap-3 rounded-[var(--radius-xl)] bg-[color:var(--color-bg-canvas)] p-3"
+          : "gap-4 rounded-[20px] bg-[color:var(--color-bg-canvas)] p-3",
       )}
     >
       <div
         className={cn(
-          "shrink-0 overflow-hidden rounded-lg bg-[#e0e3ea]",
+          "shrink-0 overflow-hidden rounded-lg bg-[color:var(--color-bg-muted)]",
           small ? "h-[46px] w-20" : "h-14 w-24",
         )}
       >
@@ -39,13 +39,13 @@ export function MovieCard({
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <p
           className={cn(
-            "truncate font-semibold text-[#181c27]",
+            "truncate font-semibold text-[color:var(--color-text-primary)]",
             small ? "text-[15px]" : "text-base",
           )}
         >
           {title}
         </p>
-        <p className={cn("truncate text-[#525a6d]", small ? "text-[13px]" : "text-sm")}>
+        <p className={cn("truncate text-[color:var(--color-text-secondary)]", small ? "text-[13px]" : "text-sm")}>
           {meta}
         </p>
       </div>

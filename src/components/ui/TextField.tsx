@@ -38,11 +38,11 @@ export function TextField({
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? messageId : undefined}
           className={cn(
-            "h-14 w-full rounded-lg bg-white px-3 py-2 text-base leading-6 text-[#181c27]",
-            "placeholder:text-[#6e7689] focus-visible:outline-2 focus-visible:outline-offset-2",
+            "h-14 w-full rounded-[var(--radius-xl)] bg-[color:var(--color-bg-canvas)] px-4 py-2 text-base leading-6 text-[color:var(--color-text-primary)]",
+            "placeholder:text-[color:var(--color-text-tertiary)] focus-visible:outline-2 focus-visible:outline-offset-2",
             error
-              ? "border-2 border-[#f04438]"
-              : "border border-[#e0e3ea] focus-visible:outline-[color:var(--color-violet-light)]",
+              ? "border-2 border-[color:var(--color-border-danger)]"
+              : "border border-[color:var(--color-border-default)] focus-visible:outline-[color:var(--color-border-focus)]",
           )}
           {...rest}
         />
@@ -52,7 +52,7 @@ export function TextField({
           id={messageId}
           className={cn(
             "text-xs leading-[18px]",
-            error ? "font-medium text-[#ffd5d2]" : "text-white/80",
+            error ? "font-medium text-[color:var(--color-text-danger)]" : "text-white/80",
           )}
         >
           {message}

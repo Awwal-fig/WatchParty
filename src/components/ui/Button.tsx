@@ -2,29 +2,59 @@ import Link from "next/link";
 import type { ComponentPropsWithoutRef, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-/** Figma: Button 25:11 — pill button.
- *  Primary uses the Twilight gradient; Secondary is a translucent dark pill
- *  for use over imagery. */
-export type ButtonVariant = "primary" | "secondary";
-export type ButtonSize = "md" | "lg";
+/** Paddi / Button.
+ *
+ *  Straight from the library (Figma 13:386):
+ *
+ *    "Primary actions use Primary; one per view. Secondary for
+ *     alternatives, Ghost for low-emphasis actions in toolbars and
+ *     tables, Danger for destructive actions."
+ *
+ *  Sizes are Small 32px for dense tables and toolbars, Medium 40px by
+ *  default, Large 48px for forms and marketing. Padding, radius and
+ *  label style all come from the tokens rather than from numbers
+ *  typed in here: 16/10 padding, radius-md, Label/Medium.
+ *
+ *  Focus shows the 4px ring the system asks for. Small is below the
+ *  44px touch minimum by design — it is only for pointer-dense
+ *  surfaces, so the room's own controls use Medium or Large.
+ */
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonSize = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center rounded-full font-sans font-bold " +
-  "whitespace-nowrap transition-transform duration-150 ease-out " +
-  "hover:-translate-y-px active:translate-y-0 motion-reduce:transform-none";
+  "inline-flex items-center justify-center gap-[var(--space-8)] " +
+  "rounded-[var(--radius-full)] active:scale-[0.96] font-sans whitespace-nowrap cursor-pointer " +
+  "transition duration-[var(--t-press)] ease-[var(--ease)] " +
+  "focus-visible:outline-none " +
+  "focus-visible:ring-4 focus-visible:ring-[color:var(--color-border-focus)]/40 " +
+  "focus-visible:border-[color:var(--color-border-focus)] " +
+  "disabled:cursor-not-allowed " +
+  "disabled:bg-[color:var(--color-bg-disabled)] " +
+  "disabled:text-[color:var(--color-text-disabled)] " +
+  "disabled:border-transparent";
 
 const variants: Record<ButtonVariant, string> = {
   primary:
-    "bg-[image:var(--grad-twilight)] text-text " +
-    "drop-shadow-[0_8px_12px_rgba(214,51,108,0.45)] hover:brightness-110",
+    "border border-transparent bg-[color:var(--color-bg-brand)] text-[color:var(--color-text-on-brand)] " +
+    "hover:bg-[color:var(--color-bg-brand-hover)] active:bg-[color:var(--color-bg-brand-pressed)]",
   secondary:
-    "bg-[color:var(--color-glass)] text-text backdrop-blur-[6px] " +
-    "border-[1.5px] border-[color:var(--color-glass-border)] hover:bg-[rgba(11,11,18,0.72)]",
+    "border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] text-[color:var(--color-text-primary)] " +
+    "hover:bg-[color:var(--color-bg-subtle)] active:bg-[color:var(--color-bg-muted)]",
+  ghost:
+    "border border-transparent bg-transparent text-[color:var(--color-text-brand)] " +
+    "hover:bg-[color:var(--color-bg-brand-subtle)] active:bg-[color:var(--color-bg-brand-subtle-hover)] " +
+    "disabled:bg-transparent",
+  danger:
+    "border border-transparent bg-[color:var(--color-bg-danger)] text-[color:var(--color-text-on-brand)] " +
+    "hover:bg-[color:var(--color-bg-danger-hover)]",
 };
 
+/** Height comes from the padding, as it does in the library. */
 const sizes: Record<ButtonSize, string> = {
-  md: "px-6 py-3 text-base leading-[1.3]",
-  lg: "px-8 py-4 text-[18px] leading-[1.3]",
+  sm: "px-[var(--space-12)] py-[var(--space-6)] text-label-sm",
+  md: "px-[var(--space-16)] py-[var(--space-10)] text-label-md",
+  lg: "px-[var(--space-20)] py-[var(--space-12)] text-label-lg",
 };
 
 type CommonProps = {
@@ -37,7 +67,7 @@ type CommonProps = {
 
 export function Button({
   variant = "primary",
-  size = "lg",
+  size = "md",
   fullWidth = false,
   className,
   children,
@@ -55,7 +85,7 @@ export function Button({
 
 export function ButtonLink({
   variant = "primary",
-  size = "lg",
+  size = "md",
   fullWidth = false,
   className,
   children,

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Sticker, type Tone } from "@/components/ui/fun";
 import { cn } from "@/lib/cn";
 
-/** 4.1 Countdown — Figma 39:200 (desktop), 48:1007 (mobile).
- *  Numbers scale from 1.2 to 1 over 300ms; off under
- *  prefers-reduced-motion (build spec §11). */
+const TONE: Tone[] = ["red", "amber", "green"];
+const LINE = ["Here we go", "Phones down", "Popcorn up"];
+
+/** Three, two, one. Each number lands on its own colour. */
 export function Countdown({
   from = 3,
   onDone,
@@ -27,26 +29,22 @@ export function Countdown({
   }, [count, onDone]);
 
   if (count <= 0) return null;
+  const i = (count - 1) % 3;
 
   return (
-    <div className="flex flex-col items-center gap-2 text-center">
+    <div className="flex flex-col items-center gap-3 text-center">
       <p
         key={count}
         className={cn(
-          "font-display animate-[count-pop_300ms_ease-out] bg-[image:var(--grad-twilight-glow)] bg-clip-text leading-none text-transparent",
+          "font-display animate-[count-pop_300ms_ease-out] leading-none text-white",
           size === "lg" ? "text-[240px]" : "text-[96px]",
         )}
       >
         {count}
       </p>
-      <p
-        className={cn(
-          "font-semibold text-white",
-          size === "lg" ? "text-2xl" : "text-base",
-        )}
-      >
-        Starting together…
-      </p>
+      <Sticker key={`s${count}`} tone={TONE[i]} className={size === "lg" ? "text-h3" : ""}>
+        {LINE[i]}
+      </Sticker>
     </div>
   );
 }

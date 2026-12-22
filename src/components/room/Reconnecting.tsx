@@ -9,7 +9,7 @@ export function ReconnectingBanner() {
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-2xl border border-white/15 bg-[rgba(11,11,18,0.78)] px-4 py-3 backdrop-blur-[10px]"
+      className="flex items-start gap-2.5 rounded-2xl border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-4 py-3"
     >
       <span
         aria-hidden
@@ -29,9 +29,9 @@ export function BackInSyncToast() {
   return (
     <p
       role="status"
-      className="rounded-full bg-[color:var(--color-success)] px-4 py-2 text-sm font-semibold text-[#0b0b12]"
+      className="rounded-full bg-[color:var(--color-success)] px-4 py-2 text-sm font-semibold text-[color:var(--color-text-inverse)]"
     >
-      ✓ You&apos;re back in sync
+      You&apos;re back in sync
     </p>
   );
 }
@@ -40,7 +40,7 @@ export function StillCantConnect({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex w-[420px] max-w-[calc(100vw-48px)] flex-col items-center gap-3 rounded-[20px] border border-white/15 bg-[rgba(11,11,18,0.78)] px-8 py-6 text-center backdrop-blur-[10px]"
+      className="flex w-[420px] max-w-[calc(100vw-48px)] flex-col items-center gap-3 rounded-[28px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-8 py-6 text-center"
     >
       <p className="text-xl font-bold text-white">Still can&apos;t connect</p>
       <p className="text-sm text-white/85">

@@ -24,8 +24,7 @@ export default function Icon() {
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          // --grad-twilight, from the design tokens.
-          backgroundImage: "linear-gradient(135deg, #5b3df5, #d6336c)",
+          backgroundColor: "#4a57f0",
         }}
       >
         <svg width="512" height="512" viewBox="0 0 512 512">

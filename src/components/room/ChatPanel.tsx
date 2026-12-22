@@ -26,7 +26,7 @@ export function ChatPanel({ entries }: { entries: ChatEntry[] }) {
             <li key={entry.id} className="flex items-start gap-2.5">
               <Avatar initials={entry.initials} size="sm" />
               <div className="flex min-w-0 flex-col">
-                <span className="text-sm font-semibold text-[color:var(--color-rose-light)]">
+                <span className="text-sm font-semibold text-[color:var(--color-amber-300)]">
                   {entry.name}
                 </span>
                 <span className="text-sm text-text">{entry.body}</span>
@@ -38,6 +38,8 @@ export function ChatPanel({ entries }: { entries: ChatEntry[] }) {
     </div>
   );
 }
+
+import { Send } from "@/components/ui/icons";
 
 const REACTIONS = ["😂", "😭", "😱", "❤️", "🔥"];
 
@@ -57,7 +59,7 @@ export function ChatComposer({
             type="button"
             aria-label={`React ${emoji}`}
             onClick={() => onReact?.(emoji)}
-            className="flex h-11 w-11 items-center justify-center rounded-full text-2xl transition hover:bg-white/10"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-2xl transition duration-[var(--t-press)] hover:bg-[color:var(--color-bg-subtle)] active:scale-90"
           >
             {emoji}
           </button>
@@ -86,9 +88,9 @@ export function ChatComposer({
         <button
           type="submit"
           aria-label="Send"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[image:var(--grad-twilight)] text-white"
+          className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[color:var(--color-bg-brand)] text-[color:var(--color-text-on-brand)] transition-colors duration-[var(--t-hover)] ease-[var(--ease)] hover:bg-[color:var(--color-bg-brand-hover)]"
         >
-          ➤
+          <Send className="text-[1.125rem]" />
         </button>
       </form>
     </div>

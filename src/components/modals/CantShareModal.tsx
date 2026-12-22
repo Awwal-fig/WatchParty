@@ -60,7 +60,7 @@ export function CantShareModal({
   const body = diagnosis?.message ?? "Use the latest Chrome or Edge to host.";
 
   return (
-    <Modal
+    <Modal icon={"\u{1F635}"}
       open={open}
       onOpenChange={onOpenChange}
       title={title}
@@ -115,16 +115,13 @@ function CantShareBody({
   return (
     <>
       <div className="flex w-full flex-col items-center gap-3 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none md:text-[64px]">
-          🎞️
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2] md:text-4xl">
           {title}
         </p>
         <p className="text-base leading-6">{body}</p>
 
         {showSteps ? (
-          <ol className="mt-1 w-full list-decimal space-y-1 rounded-2xl bg-white/12 p-4 text-left text-sm leading-5 text-white">
+          <ol className="mt-1 w-full list-decimal space-y-1 rounded-[20px] bg-[color:var(--color-bg-canvas)] p-4 text-left text-sm leading-5 text-white">
             <li>Open VLC.</li>
             <li>
               Choose <strong>File → Convert / Stream</strong> and drop the

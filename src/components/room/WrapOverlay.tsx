@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/Button";
+import { Confetti, Sticker } from "@/components/ui/fun";
 
 /** 6.4 That's a wrap — Figma 40:736. Shown when the movie reaches the end. */
 export function WrapOverlay({
@@ -19,15 +20,18 @@ export function WrapOverlay({
   onLeave: () => void;
 }) {
   return (
-    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-4 px-10 text-center">
-      <h2 className="text-gradient-headline font-display text-[64px] leading-[1.1] drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] md:text-[72px]">
+    <div className="pointer-events-none absolute inset-0 flex items-center justify-center px-4">
+      <Confetti />
+      <div className="flex w-full max-w-[560px] flex-col items-center gap-4 rounded-[28px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] p-8 text-center">
+      <Sticker tone="amber">The end</Sticker>
+      <h2 className="text-m-display-md text-[color:var(--color-text-primary)] md:text-display-md">
         That&apos;s a wrap
       </h2>
-      <p className="text-xl font-medium text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.6)]">
-        <span aria-hidden>🎬</span> You watched {movieTitle} together.
+      <p className="text-body-lg text-[color:var(--color-text-secondary)]">
+        You watched {movieTitle} together.
       </p>
 
-      <div className="pointer-events-auto mt-2 flex items-center gap-4">
+      <div className="pointer-events-auto mt-2 flex flex-wrap items-center justify-center gap-3">
         {isHost ? (
           <>
             <Button onClick={onWatchAnother}>Watch Another</Button>
@@ -43,6 +47,7 @@ export function WrapOverlay({
             </Button>
           </>
         )}
+      </div>
       </div>
     </div>
   );

@@ -33,9 +33,9 @@ export function FloatingMessages({
       {messages.map((message) => (
         <li
           key={message.id}
-          className="flex animate-[chat-life_6600ms_ease-out_forwards] items-center gap-1.5 rounded-2xl bg-[rgba(11,11,18,0.55)] px-3 py-[7px] text-sm backdrop-blur-[5px]"
+          className="flex animate-[chat-life_6600ms_ease-out_forwards] items-center gap-1.5 rounded-2xl bg-[rgba(11,11,18,0.55)] px-3 py-[7px] text-sm"
         >
-          <span className="font-bold text-[color:var(--color-rose-light)]">
+          <span className="font-bold text-[color:var(--color-amber-300)]">
             {message.name}
           </span>
           <span className="text-text">{message.body}</span>
@@ -73,17 +73,17 @@ export function ChatBar({
           placeholder="Say something…"
           aria-label="Say something"
           maxLength={300}
-          className="h-10 w-[280px] rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-4 text-sm text-white backdrop-blur-[6px] placeholder:text-white/70"
+          className="h-10 w-[280px] rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 text-sm text-white placeholder:text-white/70"
         />
       </form>
-      <div className="flex items-center gap-1.5 rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-3 py-2 backdrop-blur-[6px]">
+      <div className="flex items-center gap-1.5 rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-3 py-2">
         {REACTIONS.map((emoji) => (
           <button
             key={emoji}
             type="button"
             aria-label={`React ${emoji}`}
             onClick={() => onReact(emoji)}
-            className="text-lg leading-none transition hover:scale-125"
+            className="text-lg leading-none transition duration-[var(--t-press)] hover:-rotate-12 hover:scale-125 active:scale-90"
           >
             {emoji}
           </button>

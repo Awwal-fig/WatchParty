@@ -9,20 +9,17 @@ export type ClosedReason = "ended" | "host-left" | "removed";
 
 const CASES: Record<
   ClosedReason,
-  { emoji: string; title: string; body: (host: string) => string }
+  { title: string; body: (host: string) => string }
 > = {
   ended: {
-    emoji: "👋",
     title: "The room has ended",
     body: (host) => `${host} ended the room. Thanks for watching.`,
   },
   "host-left": {
-    emoji: "👋",
     title: "The room has ended",
     body: (host) => `${host} left and didn't come back.`,
   },
   removed: {
-    emoji: "🚫",
     title: "You were removed from the room",
     body: () => "The host removed you from this room.",
   },
@@ -44,7 +41,7 @@ export function RoomClosedModal({
   const content = CASES[reason];
 
   return (
-    <Modal
+    <Modal icon={"\u{1F319}"}
       open={open}
       onOpenChange={onOpenChange}
       title={content.title}
@@ -52,9 +49,6 @@ export function RoomClosedModal({
       align="center"
     >
       <div className="flex w-full flex-col items-center gap-3 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none md:text-[64px]">
-          {content.emoji}
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2] md:text-4xl">
           {content.title}
         </p>

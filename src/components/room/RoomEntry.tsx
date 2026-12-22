@@ -1,9 +1,8 @@
 "use client";
 
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import posterWall from "@/../public/home/now-showing-pill.png";
+import { Backdrop } from "./Backdrop";
 import { AlreadyOpenModal } from "@/components/modals/AlreadyOpenModal";
 import { CantJoinModal, type CantJoinReason } from "@/components/modals/CantJoinModal";
 import { EnterNameModal } from "@/components/modals/EnterNameModal";
@@ -88,8 +87,7 @@ export function RoomEntry({ code }: { code: string }) {
 function Waiting({ children }: { children?: React.ReactNode }) {
   return (
     <main className="relative min-h-viewport w-full overflow-hidden bg-bg">
-      <Image src={posterWall} alt="" fill priority sizes="100vw" className="object-cover" />
-      <div className="absolute inset-0 bg-black/[0.78]" />
+      <Backdrop />
       {children}
     </main>
   );

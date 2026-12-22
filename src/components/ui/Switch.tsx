@@ -28,13 +28,13 @@ export function Switch({
       className={cn(
         "relative shrink-0 rounded-full transition-colors",
         small ? "h-5 w-9" : "h-[22px] w-10",
-        checked ? "bg-[image:var(--grad-twilight-glow)]" : "bg-white/20",
+        checked ? "bg-[color:var(--color-bg-brand)]" : "bg-[color:var(--color-bg-muted)]",
         className,
       )}
     >
       <RadixSwitch.Thumb
         className={cn(
-          "block rounded-full bg-white transition-transform",
+          "block rounded-full bg-[color:var(--color-neutral-0)] transition-transform",
           small ? "h-4 w-4 translate-x-0.5" : "h-[18px] w-[18px] translate-x-0.5",
           checked && (small ? "translate-x-[18px]" : "translate-x-5"),
         )}

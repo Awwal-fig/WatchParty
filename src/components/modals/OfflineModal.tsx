@@ -23,7 +23,7 @@ export function OfflineModal({
     : "Refresh the page and try again.";
 
   return (
-    <Modal
+    <Modal icon={"\u{1F4E1}"}
       open={open}
       onOpenChange={onOpenChange}
       title={title}
@@ -31,9 +31,6 @@ export function OfflineModal({
       align="center"
     >
       <div className="flex w-full flex-col items-center gap-3 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none md:text-[64px]">
-          {offline ? "📡" : "⚠️"}
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2] md:text-4xl">
           {title}
         </p>

@@ -24,7 +24,7 @@ export function MobileRoomTopBar({
         type="button"
         onClick={onPeople}
         aria-label="People"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 transition hover:bg-white/20"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-bg-surface)]/10 transition hover:bg-[color:var(--color-bg-surface)]/20"
       >
         <Image src="/ui/people.svg" alt="" width={20} height={20} />
       </button>

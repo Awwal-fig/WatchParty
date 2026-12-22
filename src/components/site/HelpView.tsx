@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Sticker, type Tone } from "@/components/ui/fun";
 import { FAQ_CATEGORIES, FAQS, type FaqCategory } from "@/content/faqs";
 import { cn } from "@/lib/cn";
-import { SiteFooter } from "./SiteFooter";
-import { SiteNav } from "./SiteNav";
+import { AppShell } from "./AppShell";
 
 export function HelpView() {
   const [query, setQuery] = useState("");
@@ -25,39 +23,34 @@ export function HelpView() {
     });
   }, [query, category]);
 
+  const tones: Tone[] = ["amber", "green", "sky", "red", "brand"];
+  const toneFor = (name: FaqCategory) =>
+    tones[FAQ_CATEGORIES.indexOf(name) % tones.length];
+
   return (
-    <div className="relative flex min-h-viewport flex-col bg-bg">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-[60px] left-10 right-10 h-[700px]"
-        style={{ backgroundImage: "var(--grad-ambient)" }}
-      />
-
-      <div className="relative">
-        <SiteNav current="help" />
-      </div>
-
-      <main className="relative flex flex-1 flex-col">
-        <section className="flex flex-col items-center gap-4 px-5 pb-8 pt-10 text-center md:gap-5 md:px-60 md:pb-8 md:pt-[72px]">
-          <h1 className="text-gradient-headline font-display text-[40px] leading-[1.15] drop-shadow-[0_6px_24px_rgba(0,0,0,0.55)] md:text-[80px]">
-            Help &amp; FAQs
+    <AppShell current="help">
+      <main>
+        <header>
+          <Sticker tone="sky" className="mb-[var(--space-16)]">
+            No silly questions
+          </Sticker>
+          <h1 className="text-m-display-md text-[color:var(--color-text-primary)] sm:text-display-lg">
+            Stuck? Start here.
           </h1>
-          <p className="text-base font-medium text-white/90 md:text-xl">
+          <p className="mt-[var(--space-12)] max-w-[54ch] text-body-lg text-[color:var(--color-text-tertiary)]">
             Quick answers about hosting, joining and watching together.
           </p>
 
-          <div className="flex h-[52px] w-full items-center gap-3 rounded-xl border border-[#e0e3ea] bg-white px-4 shadow-[0_12px_32px_rgba(0,0,0,0.35)] md:h-[60px] md:px-5">
-            <Image src="/ui/search.svg" alt="" width={22} height={22} />
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search for an answer…"
-              aria-label="Search for an answer"
-              className="min-w-0 flex-1 bg-transparent text-[15px] text-[#181c27] placeholder:text-[#6e7689] focus:outline-none md:text-[17px]"
-            />
-          </div>
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search for an answer…"
+            aria-label="Search for an answer"
+            type="search"
+            className="mt-[var(--space-24)] h-14 w-full max-w-[560px] rounded-full border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-[var(--space-24)] text-body-md text-[color:var(--color-text-primary)] placeholder:text-[color:var(--color-text-tertiary)]"
+          />
 
-          <div className="flex flex-wrap items-start justify-center gap-2.5">
+          <div className="mt-[var(--space-16)] flex flex-wrap gap-[var(--space-8)]">
             {(["All", ...FAQ_CATEGORIES] as const).map((item) => (
               <button
                 key={item}
@@ -65,23 +58,22 @@ export function HelpView() {
                 aria-pressed={category === item}
                 onClick={() => setCategory(item)}
                 className={cn(
-                  "rounded-full px-4 py-2 text-sm font-semibold transition",
+                  "min-h-[44px] cursor-pointer rounded-full px-[var(--space-20)] text-label-md transition duration-[var(--t-press)] active:scale-95",
                   category === item
-                    ? "bg-[image:var(--grad-twilight)] text-white"
-                    : "border border-border bg-surface text-secondary hover:text-white",
+                    ? "bg-[color:var(--color-bg-brand)] text-[color:var(--color-text-on-brand)]"
+                    : "border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] text-[color:var(--color-text-secondary)] hover:text-[color:var(--color-text-primary)]",
                 )}
               >
                 {item}
               </button>
             ))}
           </div>
-        </section>
+        </header>
 
-        <section className="flex flex-col gap-3 px-5 pb-14 pt-6 md:px-50 md:pb-14 lg:px-[200px]">
+        <section className="mt-[var(--space-32)] grid items-start gap-[var(--space-16)] md:grid-cols-2">
           {shown.length === 0 ? (
-            <p className="py-10 text-center text-secondary">
-              No answers match “{query}”. Try another word, or contact support
-              below.
+            <p className="py-10 text-[color:var(--color-text-secondary)]">
+              Nothing matches “{query}”. Try another word.
             </p>
           ) : null}
 
@@ -91,33 +83,36 @@ export function HelpView() {
               <div
                 key={faq.id}
                 className={cn(
-                  "flex flex-col gap-3 rounded-2xl px-5 py-5 transition-colors md:px-6 md:py-[22px]",
+                  "group rounded-[20px] border bg-[color:var(--color-bg-surface)] p-[var(--space-20)] transition-colors",
                   isOpen
-                    ? "border-[1.5px] border-[color:var(--color-violet-light)] bg-surface-raised"
-                    : "border border-border bg-surface",
+                    ? "border-[color:var(--color-border-focus)]"
+                    : "border-[color:var(--color-border-subtle)]",
                 )}
               >
-                <h2>
+                <Sticker tone={toneFor(faq.category)}>{faq.category}</Sticker>
+                <h2 className="mt-[var(--space-12)]">
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen ? undefined : faq.id)}
-                    className="flex w-full items-center gap-4 text-left"
+                    className="flex min-h-[44px] w-full cursor-pointer items-center gap-[var(--space-16)] text-left"
                   >
-                    <span className="min-w-0 flex-1 text-base font-semibold text-white md:text-lg">
+                    <span className="min-w-0 flex-1 text-h4 text-[color:var(--color-text-primary)]">
                       {faq.question}
                     </span>
-                    <Image
-                      src={isOpen ? "/ui/chevron-up.svg" : "/ui/chevron-down.svg"}
-                      alt=""
-                      width={24}
-                      height={24}
-                      className="shrink-0"
-                    />
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[color:var(--color-bg-subtle)] text-xl text-[color:var(--color-text-primary)] transition-transform duration-[var(--t-reveal)]",
+                        isOpen && "rotate-45",
+                      )}
+                    >
+                      +
+                    </span>
                   </button>
                 </h2>
                 {isOpen ? (
-                  <p className="text-[15px] leading-[26px] text-secondary md:text-base">
+                  <p className="mt-[var(--space-8)] animate-[fade-in_250ms_ease-out] text-body-md text-[color:var(--color-text-secondary)]">
                     {faq.answer}
                   </p>
                 ) : null}
@@ -125,26 +120,7 @@ export function HelpView() {
             );
           })}
         </section>
-
-        <section className="px-5 pb-16 md:px-[200px] md:pb-20">
-          <div className="flex flex-col items-center gap-5 rounded-3xl bg-[image:var(--grad-modal)] px-6 py-8 text-center md:flex-row md:gap-6 md:px-10 md:py-9 md:text-left">
-            <p aria-hidden className="text-[44px] leading-none">
-              💬
-            </p>
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <h2 className="text-2xl font-bold text-white md:text-[28px]">
-                Still need help?
-              </h2>
-              <p className="text-base text-white/90">
-                Send us a message and we&apos;ll get back to you.
-              </p>
-            </div>
-            <Button className="w-full md:w-auto">Contact support</Button>
-          </div>
-        </section>
       </main>
-
-      <SiteFooter />
-    </div>
+    </AppShell>
   );
 }

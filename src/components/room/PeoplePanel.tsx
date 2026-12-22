@@ -18,14 +18,14 @@ const MODES: { value: ControlMode; label: string }[] = [
 ];
 
 function statusLine(person: Person, canControl: boolean) {
-  if (person.status === "host") return "Host · Sharing";
+  if (person.status === "host") return "Hosting";
   const base =
     person.status === "watching"
       ? "Watching"
       : person.status === "ready"
         ? "Ready"
         : "Loading…";
-  return canControl ? base : `${base} · Controls off`;
+  return canControl ? base : `${base}, controls off`;
 }
 
 /** 6.1 People & room settings — Figma 40:425 (panel 40:473).
@@ -88,7 +88,7 @@ export function PeoplePanel({
                 className={cn(
                   "flex-1 px-3 py-2.5 text-[13px] font-semibold transition",
                   controlMode === mode.value
-                    ? "bg-[image:var(--grad-twilight-glow)] text-white"
+                    ? "bg-[color:var(--color-bg-brand)] text-[color:var(--color-text-on-brand)]"
                     : "text-secondary hover:text-white",
                 )}
               >
@@ -127,7 +127,7 @@ export function PeoplePanel({
                   <p
                     className={cn(
                       "truncate text-[13px]",
-                      on ? "text-secondary" : "text-[color:var(--color-popcorn)]",
+                      on ? "text-secondary" : "text-[color:var(--color-amber-300)]",
                     )}
                   >
                     {statusLine(person, on)}
@@ -135,7 +135,7 @@ export function PeoplePanel({
                 </div>
 
                 {person.status === "host" ? (
-                  <span className="rounded-full bg-[color:var(--color-popcorn)] px-2.5 py-0.5 text-xs font-semibold text-[#181c27]">
+                  <span className="rounded-full bg-[color:var(--color-amber-300)] px-2.5 py-0.5 text-xs font-semibold text-[color:var(--color-neutral-950)]">
                     Always
                   </span>
                 ) : (
@@ -251,7 +251,7 @@ export function PeoplePanel({
               <button
                 type="button"
                 onClick={onNewCode}
-                className="shrink-0 rounded-lg bg-white px-3.5 py-2 text-[13px] font-semibold text-bg transition hover:bg-white/90"
+                className="shrink-0 rounded-lg bg-[color:var(--color-neutral-0)] px-3.5 py-2 text-[13px] font-semibold text-[color:var(--color-neutral-950)] transition active:scale-95"
               >
                 New code
               </button>

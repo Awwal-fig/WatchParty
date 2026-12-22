@@ -206,25 +206,22 @@ export function DesktopPlayer({
         <Image src={poster} alt="" fill priority sizes="100vw" className="object-cover" />
       )}
 
-      <div className="absolute inset-x-0 top-0 h-[180px] bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent via-[60%] to-[rgba(11,11,18,0.85)]" />
-
       <div
         className={cn(
           "absolute inset-0 transition-opacity duration-300",
           visible ? "opacity-100" : "opacity-0",
         )}
       >
-        <div className="absolute inset-x-10 top-6">
+        <div className="absolute inset-x-6 top-4 rounded-[20px] border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-3">
           <PlayerTopBar
             roomName={roomName}
-            watching={`· ${watching} watching`}
+            watching={`${watching} watching`}
             onPeople={() => setPanel((open) => (open === "people" ? undefined : "people"))}
           />
         </div>
 
         {problem === "weak" || problem === "reconnecting" || problem === "synced" ? null : isHost ? (
-          <div className="absolute left-1/2 top-[92px] flex -translate-x-1/2 flex-col items-center gap-2">
+          <div className="absolute left-1/2 top-[104px] flex -translate-x-1/2 flex-col items-center gap-2">
             <SharingBar
               movieTitle={movieTitle}
               watchers={watching - 1}
@@ -235,9 +232,8 @@ export function DesktopPlayer({
               <button
                 type="button"
                 onClick={() => setWarned(true)}
-                className="flex max-w-[640px] items-center gap-2 rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-4 py-2.5 text-left text-sm text-white backdrop-blur-[6px]"
+                className="flex max-w-[640px] items-center gap-2 rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-2.5 text-left text-sm text-white"
               >
-                <span aria-hidden>⚠️</span>
                 <span className="font-medium">
                   Keep this tab open. If you close it, let your laptop sleep or
                   lose Wi-Fi, the movie stops for everyone.
@@ -247,15 +243,14 @@ export function DesktopPlayer({
             )}
           </div>
         ) : canControl ? (
-          <p className="absolute left-1/2 top-24 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-4 py-2.5 text-sm text-white backdrop-blur-[6px]">
-            <span aria-hidden>💡</span>
+          <p className="absolute left-1/2 top-[104px] flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-2.5 text-sm text-white">
             <span className="font-medium">
               Anyone here can pause or skip, and the movie changes for everyone.
             </span>
           </p>
         ) : null}
 
-        <div className="absolute inset-x-10 bottom-7">
+        <div className="absolute inset-x-6 bottom-4 rounded-[20px] border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-3">
           <PlayerControls
             playing={playback.playing}
             time={playback.time}
@@ -276,7 +271,7 @@ export function DesktopPlayer({
       </div>
 
       {/* Chat and reactions stay put while the controls fade. */}
-      <div className="absolute bottom-[150px] left-10 flex flex-col items-start gap-2">
+      <div className="absolute bottom-[136px] left-6 flex flex-col items-start gap-2">
         {overlayOn ? <FloatingMessages messages={messages} /> : null}
         {canControl ? null : <LockedNotice hostName={hostName} />}
         <ChatBar onSend={(body) => onSendChat?.(body)} onReact={react} />
@@ -285,7 +280,7 @@ export function DesktopPlayer({
       <FloatingReactions floating={floating} bundle={bundle} />
 
       {panel ? (
-        <div className="pointer-events-none absolute right-6 top-[88px]">
+        <div className="pointer-events-none absolute right-6 top-[96px]">
           {panel === "chat" ? (
             <LiveChatPanel
               lines={lines}
@@ -364,7 +359,7 @@ export function DesktopPlayer({
       {toast ? (
         <p
           aria-live="polite"
-          className="absolute bottom-[120px] left-1/2 -translate-x-1/2 animate-[toast-life_2800ms_ease-out_forwards] rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-4 py-2 text-sm text-white backdrop-blur-[6px]"
+          className="absolute bottom-[120px] left-1/2 -translate-x-1/2 animate-[toast-life_2800ms_ease-out_forwards] rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-2 text-sm text-white"
           onAnimationEnd={() => setToast(undefined)}
         >
           {toast}
@@ -398,8 +393,8 @@ export function DesktopPlayer({
           onClick={() => void viewer.unlockSound()}
           className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
         >
-          <span className="flex items-center gap-3 rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-6 py-4 text-lg font-semibold text-white backdrop-blur-[6px]">
-            <span aria-hidden>🔊</span> Tap to turn on sound
+          <span className="flex items-center gap-3 rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-6 py-4 text-lg font-semibold text-white">
+            Tap to turn on sound
           </span>
         </button>
       ) : null}
@@ -417,7 +412,7 @@ export function DesktopPlayer({
 
       {/* Connection notices stay put while the controls fade. */}
       {problem === "weak" || problem === "reconnecting" || problem === "synced" ? (
-        <div className="absolute left-1/2 top-[88px] flex -translate-x-1/2 flex-col items-center gap-3">
+        <div className="absolute left-1/2 top-[104px] flex -translate-x-1/2 flex-col items-center gap-3">
           {problem === "weak" ? <WeakConnectionBanner hostName={hostName} /> : null}
           {problem === "reconnecting" ? <ReconnectingBanner /> : null}
           {problem === "synced" ? <BackInSyncToast /> : null}

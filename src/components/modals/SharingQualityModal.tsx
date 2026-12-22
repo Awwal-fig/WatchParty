@@ -53,17 +53,17 @@ function QualityBody({
 
   return (
     <>
-      <div className="flex min-h-[100px] w-full items-center gap-3 rounded-2xl border border-[#e0e3ea] bg-white p-4">
+      <div className="flex min-h-[100px] w-full items-center gap-3 rounded-[20px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] p-4">
         <span
           aria-hidden
           className="h-3 w-3 shrink-0 rounded-full"
           style={{ backgroundColor: status?.dot ?? "#a9a8bd" }}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5" aria-live="polite">
-          <p className="text-base font-semibold text-[#181c27]">
+          <p className="text-base font-semibold text-[color:var(--color-text-primary)]">
             {status?.title ?? "Checking your connection…"}
           </p>
-          <p className="text-xs text-[#525a6d]">
+          <p className="text-xs text-[color:var(--color-text-secondary)]">
             {result && status
               ? status.detail(result.uploadMbps)
               : "This takes a second."}
@@ -119,7 +119,7 @@ export function SharingQualityModal({
   force?: ConnectionResult["status"];
 }) {
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title="Sharing Quality">
+    <Modal icon={"\u{1F4F6}"} open={open} onOpenChange={onOpenChange} title="Sharing Quality">
       <QualityBody force={force} onContinue={onContinue} />
     </Modal>
   );

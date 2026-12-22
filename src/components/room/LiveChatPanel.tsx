@@ -58,7 +58,7 @@ export function LiveChatPanel({
                     type="button"
                     aria-label={`React ${emoji}`}
                     onClick={() => onReact(emoji)}
-                    className="text-xl leading-none transition hover:scale-125"
+                    className="text-xl leading-none transition duration-[var(--t-press)] hover:-rotate-12 hover:scale-125 active:scale-90"
                   >
                     {emoji}
                   </button>
@@ -86,7 +86,7 @@ export function LiveChatPanel({
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-[image:var(--grad-twilight)] px-3.5 py-2 text-sm font-semibold text-white"
+                  className="rounded-full bg-[color:var(--color-bg-brand)] px-3.5 py-2 text-sm font-semibold text-[color:var(--color-text-on-brand)]"
                 >
                   Send
                 </button>
@@ -133,7 +133,7 @@ export function LiveChatPanel({
                   <button
                     type="button"
                     onClick={() => onOpenPerson?.(line.name)}
-                    className="w-fit text-[13px] font-bold text-[color:var(--color-rose-light)] hover:underline"
+                    className="w-fit text-[13px] font-bold text-[color:var(--color-amber-300)] hover:underline"
                   >
                     {line.name}
                   </button>
@@ -148,7 +148,7 @@ export function LiveChatPanel({
           <button
             type="button"
             onClick={scrollToEnd}
-            className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-[image:var(--grad-twilight)] px-3 py-1.5 text-xs font-semibold text-white"
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-[color:var(--color-bg-brand)] px-3 py-1.5 text-xs font-semibold text-[color:var(--color-text-on-brand)]"
           >
             New messages ↓
           </button>

@@ -24,7 +24,7 @@ export function HostingNeedsLaptopSheet({
   }, [copied]);
 
   return (
-    <Modal
+    <Modal icon={"\u{1F4BB}"}
       open={open}
       onOpenChange={onOpenChange}
       title="Hosting works on a laptop for now"
@@ -32,9 +32,6 @@ export function HostingNeedsLaptopSheet({
       align="center"
     >
       <div className="flex w-full flex-col items-center gap-2.5 text-center text-white">
-        <p aria-hidden className="text-[52px] leading-none">
-          💻
-        </p>
         <p aria-hidden className="text-[28px] font-bold leading-[1.2]">
           Hosting works on a laptop for now
         </p>

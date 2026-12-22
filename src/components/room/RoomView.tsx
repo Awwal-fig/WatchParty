@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useState, useSyncExternalStore } from "react";
 import movieFrame from "@/../public/home/movie-frame.png";
-import posterWall from "@/../public/home/now-showing-pill.png";
+import { Backdrop } from "./Backdrop";
 import { cn } from "@/lib/cn";
 import { useSetup } from "@/lib/handoff";
 import { unfinishedShareRun } from "@/lib/livekit/breadcrumbs";
@@ -36,7 +36,7 @@ import { SYNC_DELAY_SEC, useDelayedMirror } from "./useDelayedMirror";
 import { useRoomSignals } from "./useRoomSignals";
 import { type Layout, useLayout } from "./useLayout";
 import { useHostTools } from "./useHostTools";
-import { useReactions } from "./FloatingReactions";
+import { FloatingReactions, useReactions } from "./FloatingReactions";
 
 type Stage = "lobby" | "countdown" | "playing" | "wrap";
 
@@ -441,10 +441,7 @@ export function RoomView({ code }: { code: string }) {
           all — the film simply played to them and to no one else. */}
       {isHost && !hostStream.error && hostStream.warning ? (
         <div className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-          <div className="flex max-w-[560px] items-start gap-3 rounded-2xl border border-[color:var(--color-glass-border)] bg-[rgba(11,11,18,0.94)] px-5 py-4 backdrop-blur-[6px]">
-            <span aria-hidden className="text-xl leading-none">
-              🔇
-            </span>
+          <div className="flex max-w-[560px] items-start gap-3 rounded-[20px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-5 py-4">
             <div className="flex flex-col gap-1 text-left">
               <p className="text-sm font-bold text-white">Playing without sound</p>
               <p className="text-sm text-secondary">{hostStream.warning}</p>
@@ -455,10 +452,7 @@ export function RoomView({ code }: { code: string }) {
 
       {isHost && hostStream.error ? (
         <div className="fixed inset-x-0 top-4 z-50 flex justify-center px-4">
-          <div className="flex max-w-[560px] items-start gap-3 rounded-2xl border border-[#f04438]/50 bg-[rgba(11,11,18,0.94)] px-5 py-4 backdrop-blur-[6px]">
-            <span aria-hidden className="text-xl leading-none">
-              ⚠️
-            </span>
+          <div className="flex max-w-[560px] items-start gap-3 rounded-[20px] border border-[color:var(--color-border-danger)] bg-[color:var(--color-bg-surface)] px-5 py-4">
             <div className="flex flex-col gap-1 text-left">
               <p className="text-sm font-bold text-white">
                 Trouble sharing the movie
@@ -474,7 +468,7 @@ export function RoomView({ code }: { code: string }) {
           leaving the host with silence and a black screen. */}
       {isHost && !hostSrc && showingFilm ? (
         <div className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
-          <div className="flex max-w-[560px] flex-col items-center gap-3 rounded-2xl border border-[color:var(--color-glass-border)] bg-[rgba(11,11,18,0.92)] px-5 py-4 text-center backdrop-blur-[6px]">
+          <div className="flex max-w-[560px] flex-col items-center gap-3 rounded-[20px] border border-[color:var(--color-border-default)] bg-[color:var(--color-bg-surface)] px-5 py-4 text-center">
             <p className="text-base font-bold text-white">
               Your movie file was lost when the page reloaded
             </p>
@@ -483,14 +477,14 @@ export function RoomView({ code }: { code: string }) {
               Choose it again to carry on — everyone stays in the room.
             </p>
             {lastFailure ? (
-              <p className="text-sm text-[color:var(--color-rose-light)]">
+              <p className="text-sm text-[color:var(--color-amber-300)]">
                 Sharing didn&apos;t finish last time. {lastFailure}
               </p>
             ) : null}
             <button
               type="button"
               onClick={watchAnother}
-              className="h-11 rounded-full bg-[image:var(--grad-twilight)] px-6 text-sm font-bold text-white"
+              className="h-11 rounded-full bg-[color:var(--color-bg-brand)] px-6 text-sm font-bold text-[color:var(--color-text-on-brand)]"
             >
               Choose the file again
             </button>
@@ -633,52 +627,42 @@ function DesktopRoom({
 
   return (
     <main className="relative hidden min-h-[832px] w-full overflow-hidden bg-bg md:block phone-landscape:hidden">
-      {/* The lobby sits over the poster wall; the countdown over the movie. */}
-      <Image
-        src={stage === "lobby" ? posterWall : movieFrame}
-        alt=""
-        fill
-        priority
-        sizes="100vw"
-        className="object-cover"
-      />
-
-      {stage === "lobby" ? (
-        <div className="absolute inset-0 bg-black/[0.78]" />
-      ) : (
-        <>
-          <div className="absolute inset-x-0 top-0 h-[180px] bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent via-[60%] to-[rgba(11,11,18,0.85)]" />
-          <div className="absolute inset-0 bg-black/55" />
-        </>
-      )}
+      <Backdrop />
 
       <div className="absolute inset-x-10 top-6">
         <PlayerTopBar
           roomName={room.name}
-          watching={`· ${
+          watching={
             stage === "lobby"
               ? `${people.length} here`
               : `${people.length} watching`
-          }`}
+          }
         />
       </div>
 
       {stage === "lobby" ? (
-        <div className="relative flex justify-center px-10 pb-16 pt-24">
+        <div className="relative flex justify-center px-10 pb-16 pt-28">
           <LobbyCard
             variant={isHost ? "host" : "viewer"}
             roomName={room.name}
             hostName={room.host}
             roomType={room.type}
-            movie={{ title, meta: `${duration} · Streaming in ${quality}`, thumbnail }}
+            movie={{ title, meta: `${duration}, streaming in ${quality}`, thumbnail }}
             people={people}
             youId={youId ?? (isHost ? "p1" : "p4")}
             isReady={ready}
             onStart={onStart}
             onReady={onReady}
+            onReact={onReact}
           />
         </div>
+      ) : null}
+
+      {stage === "lobby" ? (
+        <FloatingReactions
+          {...reactions}
+          className="fixed bottom-6 right-6 top-24 z-30"
+        />
       ) : null}
 
       {stage === "countdown" ? (
@@ -756,15 +740,18 @@ function MobileRoom({
           subtitle={
             stage === "lobby"
               ? room.name
-              : `${people.length} watching · Private`
+              : `${people.length} watching, private room`
           }
         />
       </div>
 
       {stage === "lobby" ? (
         <div className="relative flex-1 overflow-hidden">
-          <Image src={posterWall} alt="" fill sizes="100vw" className="object-cover" />
-          <div className="absolute inset-0 bg-black/80" />
+          <FloatingReactions
+            {...reactions}
+            className="fixed bottom-6 right-3 top-24 z-30"
+          />
+          <Backdrop />
           <div className="relative px-4 pb-10 pt-2">
             <LobbyCard
               size="sm"
@@ -772,12 +759,13 @@ function MobileRoom({
               roomName={room.name}
               hostName={room.host}
               roomType={room.type}
-              movie={{ title, meta: `${duration} · ${quality}`, thumbnail }}
+              movie={{ title, meta: `${duration} in ${quality}`, thumbnail }}
               people={people}
               youId={youId ?? ""}
               isReady={ready}
               onStart={onStart}
               onReady={onReady}
+              onReact={onReact}
             />
           </div>
         </div>
@@ -795,7 +783,7 @@ function MobileRoom({
           <div className="shrink-0 border-b border-border px-4 py-3">
             <p className="text-base font-bold text-text">{title}</p>
             <p className="text-sm text-secondary">
-              Hosted by {room.host} · Streaming in {quality}
+              Hosted by {room.host}, streaming in {quality}
             </p>
           </div>
 

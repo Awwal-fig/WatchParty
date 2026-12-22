@@ -180,7 +180,7 @@ export function MobilePlayer({
         <div
           className={
             landscape
-              ? "absolute inset-x-0 top-0 z-20 pt-[max(env(safe-area-inset-top),6px)]"
+              ? "absolute inset-x-0 top-0 z-20 bg-[color:var(--scrim-deep)] pt-[max(env(safe-area-inset-top),6px)]"
               : "pt-[max(env(safe-area-inset-top),8px)]"
           }
         >
@@ -188,8 +188,8 @@ export function MobilePlayer({
             title={landscape ? movieTitle : roomName}
             subtitle={
               landscape
-                ? `${roomName} · ${watching} watching`
-                : `${watching} watching · Private`
+                ? `${roomName}, ${watching} watching`
+                : `${watching} watching, private room`
             }
           />
         </div>
@@ -209,13 +209,6 @@ export function MobilePlayer({
             live={layout !== "desktop"}
           />
 
-          {landscape ? (
-            <>
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[rgba(11,11,18,0.85)] to-transparent" />
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-[rgba(11,11,18,0.85)] to-transparent" />
-            </>
-          ) : null}
-
           {turnHint ? (
             <div className="pointer-events-none absolute inset-x-0 bottom-14 z-30 flex justify-center px-4">
               <span className="rounded-full bg-[rgba(11,11,18,0.9)] px-4 py-2 text-sm font-semibold text-white">
@@ -231,8 +224,8 @@ export function MobilePlayer({
               onClick={() => void viewer.unlockSound()}
               className="absolute inset-0 z-10 flex items-center justify-center bg-black/40"
             >
-              <span className="rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] px-4 py-3 text-sm font-semibold text-white backdrop-blur-[6px]">
-                🔊 Tap to turn on sound
+              <span className="rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] px-4 py-3 text-sm font-semibold text-white">
+                Tap to turn on sound
               </span>
             </button>
           ) : null}
@@ -254,9 +247,9 @@ export function MobilePlayer({
                       {recent.map((line) => (
                         <li
                           key={line.id}
-                          className="rounded-2xl bg-[rgba(11,11,18,0.6)] px-3 py-1 text-[13px] backdrop-blur-[5px]"
+                          className="rounded-2xl bg-[rgba(11,11,18,0.6)] px-3 py-1 text-[13px]"
                         >
-                          <span className="font-bold text-[color:var(--color-rose-light)]">
+                          <span className="font-bold text-[color:var(--color-amber-300)]">
                             {line.name}
                           </span>{" "}
                           <span className="text-text">{line.body}</span>
@@ -273,7 +266,7 @@ export function MobilePlayer({
                 </div>
               )}
 
-              <div className="absolute inset-x-4 bottom-3 z-20 flex items-center gap-3">
+              <div className="absolute inset-x-3 bottom-2 z-20 flex items-center gap-3 rounded-[20px] bg-[color:var(--scrim-deep)] px-4 py-2">
                 <button
                   type="button"
                   aria-label={
@@ -350,7 +343,7 @@ export function MobilePlayer({
             <div className="shrink-0 border-b border-border px-4 py-3">
               <p className="text-base font-bold text-text">{movieTitle}</p>
               <p className="text-sm text-secondary">
-                Hosted by {hostName} · Streaming in {quality}
+                Hosted by {hostName}, streaming in {quality}
               </p>
             </div>
 

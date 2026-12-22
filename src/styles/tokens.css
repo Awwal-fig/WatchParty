@@ -1,63 +1,397 @@
-/* WatchParty design tokens — build spec section 11. Dark UI only.
-   Components use semantic utilities (bg-surface, text-secondary), never raw hex. */
+/* ============================================================
+   Paddi Design System
+   Figma: Njx1IKzLN8WJmicu93kCeh
+   ------------------------------------------------------------
+   The variables below are Paddi's own, named exactly as the
+   library names them, so a token in the file and a token here
+   are the same thing and can be checked against each other.
 
-@theme {
-  /* ---- Colour ---- */
-  --color-bg: #0b0b12;
-  --color-surface: #15151f;
-  --color-surface-raised: #1e1e2b;
-  --color-border: #2a2a3a;
-  --color-text: #f5f4fa;
-  --color-secondary: #a9a8bd;
-  --color-muted: #6e6d82;
-  --color-violet: #5b3df5;
-  --color-rose: #d6336c;
-  --color-violet-light: #8b6cff;
-  --color-rose-light: #ff5c93;
-  --color-popcorn: #ffb547;
-  --color-live: #ff3355;
-  --color-success: #2ed39a;
-  --color-warning: #ffb547;
-  --color-error: #ff4d5e;
+   Primitives hold the raw palette and are never used directly
+   in a component. Components use semantic tokens only.
 
-  /* ---- Type ---- */
-  --font-display: var(--font-alfa-slab-one), Georgia, serif;
-  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
-  --font-numeric: var(--font-bricolage-grotesque), ui-sans-serif, sans-serif;
-
-  /* ---- Radii ---- */
-  --radius-field: 8px;
-  --radius-card: 16px;
-  --radius-modal: 24px;
-
-  /* ---- Breakpoint: the mobile layout switches below 768px ---- */
-  --breakpoint-md: 768px;
-}
+   WatchParty runs in Paddi's DARK mode: it is a video app, the
+   room is a darkened screen, and the system ships a dark mode
+   for exactly this. The light values are kept under
+   [data-theme="light"] so the pair stays in step with Figma.
+   ============================================================ */
 
 :root {
-  /* Glass (player overlays, floating chat, nav and chips over imagery) */
-  --color-glass: rgba(11, 11, 18, 0.55);
-  --color-glass-border: rgba(255, 255, 255, 0.35);
+  /* ---- Primitives: brand ---- */
+  --color-brand-50: #eef1ff;
+  --color-brand-100: #dde3ff;
+  --color-brand-200: #bfc9ff;
+  --color-brand-300: #96a6ff;
+  --color-brand-400: #6b7cfa;
+  --color-brand-500: #4a57f0;
+  --color-brand-600: #3a40db;
+  --color-brand-700: #2f33b4;
+  --color-brand-800: #292d8e;
+  --color-brand-900: #252a6e;
+  --color-brand-950: #161842;
 
-  /* Gradients */
-  --grad-twilight: linear-gradient(135deg, #5b3df5, #d6336c);
-  --grad-twilight-glow: linear-gradient(135deg, #8b6cff, #ff5c93);
-  --grad-afterglow: linear-gradient(135deg, #ff5c93, #ffb547);
-  --grad-ambient: radial-gradient(
-    ellipse 50% 50% at 50% 50%,
-    rgba(91, 61, 245, 0.3) 0%,
-    rgba(51, 36, 132, 0.15) 50%,
-    rgba(11, 11, 18, 0) 100%
-  );
-  --grad-vignette: radial-gradient(
-    ellipse 50% 50% at 50% 50%,
-    rgba(0, 0, 0, 0) 55%,
-    rgba(0, 0, 0, 0.55) 100%
-  );
-  --grad-video-scrim: linear-gradient(to top, rgba(11, 11, 18, 0.85), rgba(11, 11, 18, 0));
-  --grad-modal: linear-gradient(160deg, #252a6e 0%, #3a40db 60%, #f97066 100%);
-  --grad-option-title: linear-gradient(90deg, #fec84b, #f04438);
+  /* ---- Primitives: neutral ---- */
+  --color-neutral-0: #ffffff;
+  --color-neutral-25: #fbfbfd;
+  --color-neutral-50: #f6f7f9;
+  --color-neutral-100: #eef0f4;
+  --color-neutral-200: #e0e3ea;
+  --color-neutral-300: #c9ced9;
+  --color-neutral-400: #9aa1b2;
+  --color-neutral-500: #6e7689;
+  --color-neutral-600: #525a6d;
+  --color-neutral-700: #3c4354;
+  --color-neutral-800: #272c3a;
+  --color-neutral-900: #181c27;
+  --color-neutral-950: #0e1119;
 
-  /* The home headline fill, as rendered in the Figma frames (horizontal). */
-  --grad-headline: linear-gradient(90deg, #8b6cff, #ff5c93);
+  /* ---- Primitives: status ---- */
+  --color-green-50: #ecfdf3;
+  --color-green-100: #d1fadf;
+  --color-green-300: #6ce9a6;
+  --color-green-400: #32d583;
+  --color-green-500: #12b76a;
+  --color-green-600: #039855;
+  --color-green-700: #027a48;
+  --color-green-800: #05603a;
+  --color-green-900: #054f31;
+
+  --color-amber-100: #fef0c7;
+  --color-amber-300: #fec84b;
+  --color-amber-400: #fdb022;
+  --color-amber-500: #f79009;
+  --color-amber-600: #dc6803;
+  --color-amber-700: #b54708;
+  --color-amber-900: #7a2e0e;
+
+  --color-red-50: #fef3f2;
+  --color-red-300: #fda29b;
+  --color-red-400: #f97066;
+  --color-red-500: #f04438;
+  --color-red-600: #d92d20;
+  --color-red-700: #b42318;
+  --color-red-900: #7a271a;
+
+  --color-sky-300: #7cd4fd;
+  --color-sky-400: #36bffa;
+  --color-sky-500: #0ba5ec;
+  --color-sky-600: #0086c9;
+  --color-sky-700: #026aa2;
+  --color-sky-900: #0b4a6f;
+
+  /* ---- Semantic: dark mode (the app's mode) ---- */
+  --color-bg-canvas: #050608;
+  --color-bg-surface: #15171d;
+  --color-bg-subtle: #22252e;
+  --color-bg-muted: #3c4354;
+  --color-bg-inverse: #f6f7f9;
+  --color-bg-overlay: #0e1119;
+  --color-bg-disabled: #272c3a;
+  --color-bg-brand: #4a57f0;
+  --color-bg-brand-hover: #6b7cfa;
+  --color-bg-brand-pressed: #96a6ff;
+  --color-bg-brand-subtle: #161842;
+  --color-bg-brand-subtle-hover: #252a6e;
+  --color-bg-success: #12b76a;
+  --color-bg-success-subtle: #054f31;
+  --color-bg-warning: #fdb022;
+  --color-bg-warning-subtle: #7a2e0e;
+  --color-bg-danger: #f04438;
+  --color-bg-danger-hover: #f97066;
+  --color-bg-danger-subtle: #7a271a;
+  --color-bg-info: #0ba5ec;
+  --color-bg-info-subtle: #0b4a6f;
+
+  --color-text-primary: #f6f7f9;
+  --color-text-secondary: #c9ced9;
+  --color-text-tertiary: #9aa1b2;
+  --color-text-disabled: #525a6d;
+  --color-text-inverse: #181c27;
+  --color-text-brand: #96a6ff;
+  --color-text-on-brand: #ffffff;
+  --color-text-on-warning: #181c27;
+  --color-text-link: #96a6ff;
+  --color-text-success: #6ce9a6;
+  --color-text-warning: #fec84b;
+  --color-text-danger: #fda29b;
+  --color-text-info: #7cd4fd;
+
+  --color-border-subtle: #262932;
+  --color-border-default: #3c4354;
+  --color-border-strong: #525a6d;
+  --color-border-brand: #6b7cfa;
+  --color-border-focus: #6b7cfa;
+  --color-border-success: #32d583;
+  --color-border-warning: #fdb022;
+  --color-border-danger: #f97066;
+  --color-border-info: #36bffa;
+
+  --color-icon-primary: #eef0f4;
+  --color-icon-secondary: #9aa1b2;
+  --color-icon-disabled: #525a6d;
+  --color-icon-brand: #96a6ff;
+  --color-icon-on-brand: #ffffff;
+  --color-icon-success: #32d583;
+  --color-icon-warning: #fdb022;
+  --color-icon-danger: #f97066;
+  --color-icon-info: #36bffa;
+
+  /* ---- Spacing, on a 4px rhythm ---- */
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-40: 40px;
+  --space-48: 48px;
+  --space-64: 64px;
+  --space-80: 80px;
+  --space-96: 96px;
+
+  /* ---- Radius ---- */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ---- Motion ---- */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --t-press: 150ms;
+  --t-hover: 200ms;
+  --t-reveal: 300ms;
+
+  /* ---- Scrims over video ---- */
+  --scrim: rgba(14, 17, 25, 0.82);
+  --scrim-deep: rgba(14, 17, 25, 0.93);
+
+  /* Panels that sit over the film. Flat, not frosted: a blur over a
+     moving picture costs a repaint every frame. */
+  --color-panel: rgba(14, 17, 25, 0.82);
+  --color-panel-line: #3c4354;
+}
+
+/* Paddi's light mode, kept so the two stay in step with the library.
+   Nothing selects it yet; the app runs dark. */
+[data-theme="light"] {
+  --color-bg-canvas: #fbfbfd;
+  --color-bg-surface: #ffffff;
+  --color-bg-subtle: #f6f7f9;
+  --color-bg-muted: #eef0f4;
+  --color-bg-inverse: #181c27;
+  --color-bg-overlay: #0e1119;
+  --color-bg-disabled: #eef0f4;
+  --color-bg-brand: #3a40db;
+  --color-bg-brand-hover: #2f33b4;
+  --color-bg-brand-pressed: #292d8e;
+  --color-bg-brand-subtle: #eef1ff;
+  --color-bg-brand-subtle-hover: #dde3ff;
+  --color-bg-success: #039855;
+  --color-bg-success-subtle: #ecfdf3;
+  --color-bg-warning: #f79009;
+  --color-bg-warning-subtle: #fffaeb;
+  --color-bg-danger: #d92d20;
+  --color-bg-danger-hover: #b42318;
+  --color-bg-danger-subtle: #fef3f2;
+  --color-bg-info: #0086c9;
+  --color-bg-info-subtle: #f0f9ff;
+
+  --color-text-primary: #181c27;
+  --color-text-secondary: #525a6d;
+  --color-text-tertiary: #6e7689;
+  --color-text-disabled: #9aa1b2;
+  --color-text-inverse: #ffffff;
+  --color-text-brand: #3a40db;
+  --color-text-link: #3a40db;
+  --color-text-success: #027a48;
+  --color-text-warning: #b54708;
+  --color-text-danger: #d92d20;
+  --color-text-info: #026aa2;
+
+  --color-border-subtle: #eef0f4;
+  --color-border-default: #e0e3ea;
+  --color-border-strong: #c9ced9;
+  --color-border-brand: #3a40db;
+  --color-border-focus: #6b7cfa;
+
+  --color-icon-primary: #272c3a;
+  --color-icon-secondary: #6e7689;
+  --color-icon-brand: #3a40db;
+}
+
+/* ============================================================
+   Tailwind layer.
+
+   Two sets of names point at the same Paddi values:
+
+   - Paddi-native utilities (bg-canvas, text-ink, bg-brand …) for
+     anything written or rewritten from here on.
+   - The names the rest of the app already uses (bg-bg, text-text,
+     text-muted …), re-pointed at Paddi so every screen that has
+     not been rewritten yet picks up the system straight away
+     rather than sitting on a dead palette.
+   ============================================================ */
+@theme {
+  /* Surfaces */
+  --color-canvas: var(--color-bg-canvas);
+  --color-surface: var(--color-bg-surface);
+  --color-subtle: var(--color-bg-subtle);
+  --color-raised: var(--color-bg-muted);
+
+  /* Brand */
+  --color-brand: var(--color-bg-brand);
+  --color-brand-hover: var(--color-bg-brand-hover);
+  --color-brand-pressed: var(--color-bg-brand-pressed);
+  --color-brand-subtle: var(--color-bg-brand-subtle);
+  --color-on-brand: var(--color-text-on-brand);
+
+  /* Text */
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-ink-tertiary: var(--color-text-tertiary);
+  --color-ink-inverse: var(--color-text-inverse);
+  --color-link: var(--color-text-link);
+
+  /* Lines */
+  --color-line: var(--color-border-subtle);
+  --color-line-default: var(--color-border-default);
+  --color-line-strong: var(--color-border-strong);
+  --color-focus: var(--color-border-focus);
+
+  /* Status */
+  --color-success: var(--color-bg-success);
+  --color-warning: var(--color-bg-warning);
+  --color-danger: var(--color-bg-danger);
+  --color-info: var(--color-bg-info);
+  --color-success-ink: var(--color-text-success);
+  --color-danger-ink: var(--color-text-danger);
+
+  /* --- Names the not-yet-rewritten screens still use --- */
+  --color-bg: var(--color-bg-canvas);
+  --color-surface-raised: var(--color-bg-subtle);
+  --color-text: var(--color-text-primary);
+  --color-secondary: var(--color-text-secondary);
+  --color-muted: var(--color-text-tertiary);
+  --color-live: var(--color-bg-danger);
+  --color-error: var(--color-bg-danger);
+
+  /* ---- Type: three families ---- */
+  --font-display: var(--font-bricolage-grotesque), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-figtree), system-ui, -apple-system, sans-serif;
+  --font-numeric: var(--font-jetbrains-mono), ui-monospace, "SF Mono", monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SF Mono", monospace;
+
+  /* ---- Type scale. Sizes in px, line heights on a 4px rhythm. ----
+     Display and Heading have Mobile/ versions below 600px; apply
+     them with the sm: variant, which is set to Paddi's 600px. */
+  --text-display-lg: 3.5rem;
+  --text-display-lg--line-height: 4rem;
+  --text-display-lg--letter-spacing: -0.02em;
+  --text-display-lg--font-weight: 700;
+
+  --text-display-md: 2.75rem;
+  --text-display-md--line-height: 3.25rem;
+  --text-display-md--letter-spacing: -0.034em;
+  --text-display-md--font-weight: 700;
+
+  --text-display-sm: 2.25rem;
+  --text-display-sm--line-height: 2.75rem;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 600;
+
+  --text-h1: 1.875rem;
+  --text-h1--line-height: 2.375rem;
+  --text-h1--font-weight: 600;
+
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 2rem;
+  --text-h2--letter-spacing: -0.021em;
+  --text-h2--font-weight: 600;
+
+  --text-h3: 1.25rem;
+  --text-h3--line-height: 1.75rem;
+  --text-h3--font-weight: 600;
+
+  --text-h4: 1.125rem;
+  --text-h4--line-height: 1.625rem;
+  --text-h4--font-weight: 600;
+
+  --text-h5: 1rem;
+  --text-h5--line-height: 1.5rem;
+  --text-h5--font-weight: 600;
+
+  --text-h6: 0.875rem;
+  --text-h6--line-height: 1.25rem;
+  --text-h6--font-weight: 600;
+
+  /* Mobile Display and Heading */
+  --text-m-display-lg: 2.5rem;
+  --text-m-display-lg--line-height: 3rem;
+  --text-m-display-lg--letter-spacing: -0.02em;
+  --text-m-display-lg--font-weight: 700;
+
+  --text-m-display-md: 2.125rem;
+  --text-m-display-md--line-height: 2.625rem;
+  --text-m-display-md--letter-spacing: -0.034em;
+  --text-m-display-md--font-weight: 700;
+
+  --text-m-display-sm: 1.875rem;
+  --text-m-display-sm--line-height: 2.375rem;
+  --text-m-display-sm--font-weight: 600;
+
+  --text-m-h1: 1.625rem;
+  --text-m-h1--line-height: 2.125rem;
+  --text-m-h1--font-weight: 600;
+
+  --text-m-h2: 1.375rem;
+  --text-m-h2--line-height: 1.875rem;
+  --text-m-h2--font-weight: 600;
+
+  --text-m-h3: 1.125rem;
+  --text-m-h3--line-height: 1.625rem;
+  --text-m-h3--font-weight: 600;
+
+  /* Body, Label, Caption, Code: one size on every screen */
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body-md: 1rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body-xs: 0.75rem;
+  --text-body-xs--line-height: 1.125rem;
+
+  --text-label-lg: 1rem;
+  --text-label-lg--line-height: 1.5rem;
+  --text-label-lg--font-weight: 600;
+  --text-label-md: 0.875rem;
+  --text-label-md--line-height: 1.25rem;
+  --text-label-md--font-weight: 600;
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--font-weight: 600;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--letter-spacing: 0.5em;
+  --text-overline--font-weight: 700;
+
+  --text-code: 0.8125rem;
+  --text-code--line-height: 1.25rem;
+
+  /* ---- Radius, as Tailwind utilities ---- */
+  --radius-field: var(--radius-md);
+  --radius-card: 20px;
+  --radius-modal: 20px;
+
+  /* Paddi swaps Display and Heading below 600px. */
+  --breakpoint-sm: 600px;
+  --breakpoint-md: 768px;
 }

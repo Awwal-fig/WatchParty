@@ -65,8 +65,8 @@ function MenuItem({
       onClick={onClick}
       className={
         danger
-          ? "px-4 py-2.5 text-left text-sm text-[color:var(--color-error)] transition hover:bg-white/5"
-          : "px-4 py-2.5 text-left text-sm text-text transition hover:bg-white/5"
+          ? "px-4 py-2.5 text-left text-sm text-[color:var(--color-error)] transition hover:bg-[color:var(--color-bg-surface)]/5"
+          : "px-4 py-2.5 text-left text-sm text-text transition hover:bg-[color:var(--color-bg-surface)]/5"
       }
     >
       {children}

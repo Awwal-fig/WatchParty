@@ -6,10 +6,10 @@ const STATUS: Record<
   Person["status"],
   { label: string; className: string }
 > = {
-  host: { label: "Host", className: "bg-[#f79009] text-[#181c27]" },
-  ready: { label: "Ready ✓", className: "bg-[#d1fadf] text-[#05603a]" },
-  joining: { label: "Joining…", className: "bg-white/20 text-white" },
-  watching: { label: "Watching", className: "bg-[#d1fadf] text-[#05603a]" },
+  host: { label: "Host", className: "bg-[color:var(--color-amber-300)] text-[color:var(--color-neutral-950)]" },
+  ready: { label: "Ready", className: "bg-[color:var(--color-bg-success-subtle)] text-[color:var(--color-text-success)]" },
+  joining: { label: "Joining…", className: "bg-[color:var(--color-bg-muted)] text-white" },
+  watching: { label: "Watching", className: "bg-[color:var(--color-bg-success-subtle)] text-[color:var(--color-text-success)]" },
 };
 
 /** A row in the lobby's people list (Figma 39:116 desktop, 48:966 mobile). */
@@ -28,7 +28,7 @@ export function PersonRow({
   return (
     <li
       className={cn(
-        "flex w-full items-center rounded-xl bg-white/10",
+        "flex w-full items-center rounded-[var(--radius-full)] bg-[color:var(--color-bg-subtle)]",
         small ? "gap-2.5 px-2.5 py-[7px]" : "gap-3 px-3 py-2",
       )}
     >

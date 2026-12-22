@@ -4,6 +4,7 @@ import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { formatClock } from "@/lib/movie";
 import { SeekBar } from "./SeekBar";
+import { SoundOff, SoundOn } from "@/components/ui/icons";
 
 const LOCKED_HINT = "Only the host can control playback";
 
@@ -51,7 +52,7 @@ export function MobileVideoControls({
           onClick={onMute}
           className="flex h-7 w-8 items-center justify-center rounded-md border border-white/60 text-sm leading-none"
         >
-          <span aria-hidden>{muted ? "🔇" : "🔊"}</span>
+          {muted ? <SoundOff className="text-[0.9375rem]" /> : <SoundOn className="text-[0.9375rem]" />}
         </button>
 
         {/* Subtitles cannot travel: viewers are sent captured frames,

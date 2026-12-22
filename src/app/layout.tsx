@@ -1,24 +1,36 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
-import { Alfa_Slab_One, Bricolage_Grotesque, Figtree } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, JetBrains_Mono } from "next/font/google";
 import { SessionBootstrap } from "@/components/SessionBootstrap";
 import "./globals.css";
+
+/** Paddi's three families, served from our own origin.
+ *
+ *  Bricolage Grotesque gives headings their character, Figtree keeps
+ *  body and interface text easy to read, and JetBrains Mono handles
+ *  code and data — here that means room codes, running times and
+ *  anything else that has to line up in a column.
+ *
+ *  `next/font` downloads all three at build time and serves them from
+ *  this origin, so there is no request to Google at runtime and no
+ *  layout shift from a late swap.
+ */
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: "--font-bricolage-grotesque",
+  subsets: ["latin"],
+  display: "swap",
+  preload: true,
+});
 
 const figtree = Figtree({
   variable: "--font-figtree",
   subsets: ["latin"],
   display: "swap",
+  preload: true,
 });
 
-const alfaSlabOne = Alfa_Slab_One({
-  variable: "--font-alfa-slab-one",
-  subsets: ["latin"],
-  weight: "400",
-  display: "swap",
-});
-
-const bricolageGrotesque = Bricolage_Grotesque({
-  variable: "--font-bricolage-grotesque",
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
   subsets: ["latin"],
   display: "swap",
 });
@@ -49,7 +61,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B0B12",
+  themeColor: "#050608",
   viewportFit: "cover",
 };
 
@@ -59,7 +71,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${figtree.variable} ${alfaSlabOne.variable} ${bricolageGrotesque.variable}`}
+      className={`${figtree.variable} ${bricolageGrotesque.variable} ${jetbrainsMono.variable}`}
     >
       <body className="bg-bg text-text antialiased">
         <SessionBootstrap />

@@ -1,6 +1,9 @@
 import { cn } from "@/lib/cn";
+import { TONES, type Tone } from "./fun";
 
-/** Figma: Avatar 36:50 — initials on the Twilight gradient. */
+const ORDER: Tone[] = ["amber", "green", "sky", "red", "brand"];
+
+/** Initials on a colour that stays the same for the same initials. */
 export function Avatar({
   initials,
   size = "md",
@@ -10,12 +13,14 @@ export function Avatar({
   size?: "md" | "sm";
   className?: string;
 }) {
+  const seed = [...initials].reduce((n, c) => n + c.charCodeAt(0), 0);
   return (
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-[image:var(--grad-twilight)] font-bold text-white",
-        size === "md" ? "h-10 w-10 text-sm" : "h-[34px] w-[34px] text-[11.9px]",
+        "flex shrink-0 items-center justify-center rounded-full font-bold",
+        TONES[ORDER[seed % ORDER.length]],
+        size === "md" ? "h-10 w-10 text-sm" : "h-[34px] w-[34px] text-[12px]",
         className,
       )}
     >

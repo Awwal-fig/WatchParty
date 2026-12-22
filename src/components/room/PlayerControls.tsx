@@ -129,7 +129,7 @@ export function PlayerControls({
           </ControlButton>
           <button
             type="button"
-            className="rounded-md border border-white/60 px-2 py-[3px] text-xs font-semibold text-white transition hover:bg-white/10"
+            className="rounded-md border border-white/60 px-2 py-[3px] text-xs font-semibold text-white transition hover:bg-[color:var(--color-bg-surface)]/10"
           >
             {quality}
           </button>

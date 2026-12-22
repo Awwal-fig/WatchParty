@@ -28,7 +28,7 @@ export function SharingBar({
   const connection = HEALTH[health];
 
   return (
-    <div className="flex items-center gap-4 rounded-full border border-[color:var(--color-glass-border)] bg-[color:var(--color-glass)] py-2 pl-5 pr-2 backdrop-blur-[6px]">
+    <div className="flex items-center gap-4 rounded-full border border-[color:var(--color-panel-line)] bg-[color:var(--color-panel)] py-2 pl-5 pr-2">
       <span
         aria-hidden
         className="h-2.5 w-2.5 shrink-0 rounded-full bg-[color:var(--color-live)]"
@@ -38,7 +38,7 @@ export function SharingBar({
         {watchers === 1 ? "person" : "people"}
       </p>
 
-      <span aria-hidden className="h-5 w-px bg-white/30" />
+      <span aria-hidden className="h-5 w-px bg-[color:var(--color-bg-surface)]/30" />
 
       <p className="flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-white">
         <span
@@ -49,7 +49,7 @@ export function SharingBar({
         {connection.label}
       </p>
 
-      <span className="whitespace-nowrap rounded-full bg-white/16 px-2.5 py-[3px] text-xs font-semibold text-white">
+      <span className="whitespace-nowrap rounded-full bg-[color:var(--color-bg-surface)]/16 px-2.5 py-[3px] text-xs font-semibold text-white">
         Sharing quality: {quality}
       </span>
 
